@@ -24,7 +24,7 @@ const NAV = [
   ['/milestones', '里程碑託管'],
 ]
 
-/** 頁首的里程碑提醒數量；換頁時重新取得（openspec: add-milestones） */
+/** 頁首的里程碑提醒；登入後一律顯示，有提醒時加上數量；換頁時重新取得（openspec: add-milestones） */
 function ReminderBell({ userId }) {
   const { pathname } = useLocation()
   const [count, setCount] = useState(0)
@@ -33,10 +33,10 @@ function ReminderBell({ userId }) {
     milestonesApi.reminders().then((r) => alive && setCount(r.length)).catch(() => {})
     return () => { alive = false }
   }, [pathname, userId])
-  if (!count) return null
+  const title = count ? `${count} 個里程碑快到期或已逾期` : '目前沒有快到期的里程碑'
   return (
-    <NavLink to="/account" className="bell" title={`${count} 個里程碑快到期或已逾期`}>
-      🔔<span className="bell-count">{count}</span>
+    <NavLink to="/account" className={`bell${count ? ' has' : ''}`} title={title} aria-label={`里程碑提醒：${title}`}>
+      🔔{count > 0 && <span className="bell-count">{count}</span>}
     </NavLink>
   )
 }

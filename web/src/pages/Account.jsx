@@ -177,12 +177,10 @@ export default function Account() {
         ｜<button className="linklike" onClick={logout}>登出</button>
       </p>
       {error && <p className="form-error">{error}</p>}
-      {reminders?.length > 0 && (
-        <section className="card reminder-card">
-          <h3>🔔 里程碑提醒（{reminders.length}）</h3>
-          <ReminderList items={reminders} />
-        </section>
-      )}
+      <section className={`card reminder-card${reminders?.length ? '' : ' quiet'}`}>
+        <h3>🔔 里程碑提醒{reminders?.length ? `（${reminders.length}）` : ''}</h3>
+        <ReminderList items={reminders} />
+      </section>
       {!profile ? <p className="muted">載入中…</p> : (
         <div className="grid two">
           <section className="card">

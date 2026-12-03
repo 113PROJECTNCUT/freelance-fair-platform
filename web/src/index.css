@@ -234,7 +234,9 @@ label.check input { width: auto; margin: 0; }
 .reminder-list li { display: flex; gap: 12px; align-items: flex-start; }
 .reminder-list li .due-badge { margin-top: 2px; min-width: 76px; text-align: center; }
 .bell { position: relative; margin-left: 8px; padding: 6px 8px; border-radius: 8px; font-size: 17px; line-height: 1; }
-.bell:hover { background: rgba(255,255,255,.12); }
+.bell { opacity: .55; filter: grayscale(1); }
+.bell.has { opacity: 1; filter: none; }
+.bell:hover { background: rgba(255,255,255,.12); opacity: 1; }
 .bell-count { position: absolute; top: -2px; right: -4px; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; border-radius: 99px; padding: 1px 6px; }
 
 /* ── 首頁（同一份合約，兩種風險） ── */
@@ -301,3 +303,4 @@ label.check input { width: auto; margin: 0; }
   .h-sides { grid-template-columns: 1fr; }
   .h-sides > div + div { border-left: 0; border-top: 1px solid var(--rule); }
 }
+.reminder-card.quiet { border-left-color: var(--line); }
