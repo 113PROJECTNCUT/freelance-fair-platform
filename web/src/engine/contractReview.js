@@ -1,7 +1,7 @@
 // 雙向合約審查引擎（示範版：規則式）
 // 正式版將以 LLM 取代 detect()，輸出格式維持不變，前端不需修改。
 
-export const ENGINE = 'rule-based-demo-v1'
+export const ENGINE = 'rule-based-demo-v2'
 export const DISCLAIMER = '本結果由系統自動產生，僅供參考，不構成法律意見；重要合約請諮詢專業律師。'
 
 // 對誰不利
@@ -149,7 +149,42 @@ const MISSING = [
   },
 ]
 
-const POINTS = { high: 35, medium: 20, low: 10 }
+// ---------------------------------------------------------------- 條款互相矛盾（openspec: update-review-scoring）
+// 壞條款（bad 規則命中）在另一條款有衝突的好約定（good）時：嚴重度降一級，並標出矛盾的條號
+const CONFLICTS = [
+  { bad: 'unlimited-revision', good: /修改.{0,6}以\s*\d+\s*次為限|免費修改\s*\d+\s*次|修改次數.{0,6}\d+\s*次/, what: '限制修改次數', fix: '刪除無限修改的條款，只保留有次數上限的約定。' },
+  { bad: 'vague-acceptance', good: /驗收清單|\d+\s*日內.{0,12}驗收|驗收.{0,12}\d+\s*日內/, what: '客觀的驗收清單或期限', fix: '刪除「滿意為止」的條款，以驗收清單與驗收期限為準。' },
+  { bad: 'payment-risk', good: /(驗收|交付).{0,12}\d+\s*日內.{0,4}(撥款|付款|支付)/, what: '明確的付款期限', fix: '刪除付款時間不明的條款，只保留明確的付款期限。' },
+  { bad: 'no-warranty', good: /保固|乙方.{0,6}(負責|應).{0,6}(免費)?修補/, what: '保固或修補瑕疵', fix: '刪除不負責任的條款，以保固期與修補範圍為準。' },
+  { bad: 'ip-retained', good: /(智慧財產權|著作財產權|著作權).{0,20}(歸(屬)?(於)?甲方|移轉(予|給)?甲方)/, what: '權利歸發案方', fix: '只保留一種權利歸屬，並寫清楚移轉時點與授權範圍。' },
+]
+
+const DOWNGRADE = { high: 'medium', medium: 'low', low: 'low' }
+
+/** 就地標註矛盾：降一級、補充說明、改用刪除條款的建議 */
+function markConflicts(clauses) {
+  for (const c of CONFLICTS) {
+    for (const cl of clauses) {
+      const f = cl.findings.find((x) => x.id === c.bad)
+      if (!f) continue
+      const other = clauses.find((o) => o.index !== cl.index && hit(o.text, c.good))
+      if (!other) continue
+      f.severity = DOWNGRADE[f.severity]
+      f.conflictWith = other.index
+      f.plain += `但第 ${other.index} 條另有${c.what}的約定，兩條互相矛盾，發生爭議時各說各話。`
+      f.fix = c.fix
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 計分
+// 每項風險視為「出問題的機率」疊加：100 ×（1 − Π(1 − w)）；不會超過 100，每少一項都會下降
+const WEIGHT = { high: 0.35, medium: 0.2, low: 0.1 }
+
+export function riskScore(findings) {
+  const safe = findings.reduce((p, f) => p * (1 - WEIGHT[f.severity]), 1)
+  return Math.round(100 * (1 - safe))
+}
 
 function level(score) {
   if (score >= 60) return 'high'
@@ -166,11 +201,11 @@ export function reviewContract(text) {
     }).filter(Boolean),
   }))
 
-  const missing = MISSING.filter((m) => !m.present.test(text)).map(({ present, ...m }) => m)
+  const missing = MISSING.filter((m) => !m.present.test(text)).map(({ present: _present, ...m }) => m)
+  markConflicts(clauses)
 
   const all = [...clauses.flatMap((c) => c.findings), ...missing]
-  const sideScore = (side) =>
-    Math.min(100, all.filter((f) => f.against === side || f.against === 'both').reduce((s, f) => s + POINTS[f.severity], 0))
+  const sideScore = (side) => riskScore(all.filter((f) => f.against === side || f.against === 'both'))
 
   const freelancerScore = sideScore(FREELANCER)
   const clientScore = sideScore(CLIENT)

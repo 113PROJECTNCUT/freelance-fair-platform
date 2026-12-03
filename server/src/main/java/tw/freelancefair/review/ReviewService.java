@@ -92,7 +92,7 @@ public class ReviewService {
 
         List<FindingDto> findings = all.stream()
                 .map(f -> new FindingDto(f.ruleId(), f.label(), f.against(), f.severity(), f.plain(), f.fix(),
-                        f.clauseIndex(), f.clauseText(), ContractReviewEngine.isAgainst(f, me)))
+                        f.clauseIndex(), f.clauseText(), f.conflictWith(), ContractReviewEngine.isAgainst(f, me)))
                 .sorted(ORDER)
                 .toList();
 

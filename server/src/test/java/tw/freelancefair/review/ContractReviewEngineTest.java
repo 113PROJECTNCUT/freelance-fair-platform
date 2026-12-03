@@ -59,7 +59,48 @@ class ContractReviewEngineTest {
         assertThat(r.findings()).extracting(ContractReviewEngine.Finding::ruleId).containsExactly(
                 "unilateral-spec", "unlimited-revision", "vague-acceptance", "ip-buyout-indemnity", "payment-risk",
                 "no-refund-exit", "no-warranty", "missing-deadline", "missing-acceptance", "missing-delay-liability");
-        assertThat(r.freelancerScore()).isEqualTo(100);
-        assertThat(r.clientScore()).isEqualTo(100);
+        assertThat(r.freelancerScore()).isEqualTo(86);
+        assertThat(r.clientScore()).isEqualTo(83);
+    }
+
+    // ── openspec: update-review-scoring ──
+
+    @Test
+    void 分數不封頂但不超過100() {
+        var r = engine.review(SAMPLE);
+        assertThat(r.freelancerScore()).isBetween(1, 99);
+        assertThat(r.clientScore()).isBetween(1, 99);
+    }
+
+    @Test
+    void 單一高風險為35分() {
+        var r = engine.review("第一條 乙方應配合甲方需求無限次修改。\n第二條 乙方應於 30 日內交付並經驗收，逾期每日扣 0.5% 違約金，上限 10%。");
+        assertThat(r.freelancerScore()).isEqualTo(35);
+        assertThat(ContractReviewEngine.level(r.freelancerScore())).isEqualTo("medium");
+    }
+
+    @Test
+    void 問題合約接上公平條款後分數下降() {
+        var before = engine.review(SAMPLE);
+        var after = engine.review(SAMPLE + "\n" + FAIR);
+        assertThat(after.freelancerScore()).isLessThan(before.freelancerScore());
+        assertThat(after.clientScore()).isLessThan(before.clientScore());
+    }
+
+    @Test
+    void 矛盾的條款降一級並標出矛盾條號() {
+        var r = engine.review("第一條 乙方應配合甲方需求無限次修改。\n第二條 免費修改以 2 次為限。");
+        var f = r.findings().stream().filter(x -> x.ruleId().equals("unlimited-revision")).findFirst().orElseThrow();
+        assertThat(f.severity()).isEqualTo("medium");
+        assertThat(f.conflictWith()).isEqualTo(2);
+        assertThat(f.plain()).contains("第 2 條");
+    }
+
+    @Test
+    void 沒有矛盾時維持原嚴重度() {
+        var r = engine.review("第一條 乙方應配合甲方需求無限次修改。");
+        var f = r.findings().stream().filter(x -> x.ruleId().equals("unlimited-revision")).findFirst().orElseThrow();
+        assertThat(f.severity()).isEqualTo("high");
+        assertThat(f.conflictWith()).isNull();
     }
 }

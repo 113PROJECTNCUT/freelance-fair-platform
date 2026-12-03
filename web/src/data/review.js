@@ -3,7 +3,7 @@
 
 export const PERSPECTIVE_LABEL = { FREELANCER: '接案者', CLIENT: '發案方' }
 export const AGAINST_LABEL = { FREELANCER: '對接案者不利', CLIENT: '對發案方不利', BOTH: '雙方皆不利' }
-export const LEVEL_LABEL = { high: '高風險', medium: '中風險', safe: '安全' }
+export const LEVEL_LABEL = { high: '高風險', medium: '中風險', low: '低風險', safe: '安全' }
 export const REVIEW_TEXT_LIMITS = { min: 20, max: 10000 }
 
 const SIDE = { freelancer: 'FREELANCER', client: 'CLIENT', both: 'BOTH' }
@@ -42,7 +42,7 @@ export function fromLocal(result, perspective) {
     ...result.missing.map((f) => ({ ...f, clauseIndex: null, clauseText: null })),
   ].map(({ id, against, ...f }) => {
     const side = SIDE[against]
-    return { ...f, ruleId: id, against: side, againstMe: isAgainst(side, perspective) }
+    return { ...f, ruleId: id, against: side, conflictWith: f.conflictWith ?? null, againstMe: isAgainst(side, perspective) }
   })
   const findings = sortFindings(flat)
   const score = (side) => (side === 'FREELANCER' ? result.summary.freelancer.score : result.summary.client.score)

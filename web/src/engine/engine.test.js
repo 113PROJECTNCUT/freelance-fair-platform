@@ -85,3 +85,36 @@ describe('需求轉驗收清單', () => {
     expect(texts).toContain('包含 2 次免費修改，超過另計費用')
   })
 })
+
+describe('計分與條款矛盾（update-review-scoring）', () => {
+  it('分數不超過 100，問題合約為 86／83', () => {
+    const r = reviewContract(SAMPLE_CONTRACT)
+    expect(r.summary.freelancer.score).toBe(86)
+    expect(r.summary.client.score).toBe(83)
+  })
+
+  it('單一高風險為 35 分、中風險', () => {
+    const r = reviewContract('第一條 乙方應配合甲方需求無限次修改。\n第二條 乙方應於 30 日內交付並經驗收，逾期每日扣 0.5% 違約金，上限 10%。')
+    expect(r.summary.freelancer).toMatchObject({ score: 35, level: 'medium' })
+  })
+
+  it('問題合約接上公平條款後分數下降', () => {
+    const before = reviewContract(SAMPLE_CONTRACT).summary
+    const after = reviewContract(SAMPLE_CONTRACT + '\n' + SAMPLE_FAIR).summary
+    expect(after.freelancer.score).toBeLessThan(before.freelancer.score)
+    expect(after.client.score).toBeLessThan(before.client.score)
+  })
+
+  it('矛盾的條款降一級並標出矛盾條號', () => {
+    const r = reviewContract('第一條 乙方應配合甲方需求無限次修改。\n第二條 免費修改以 2 次為限。')
+    const f = r.clauses[0].findings.find((x) => x.id === 'unlimited-revision')
+    expect(f).toMatchObject({ severity: 'medium', conflictWith: 2 })
+    expect(f.plain).toContain('第 2 條')
+  })
+
+  it('沒有矛盾時維持原嚴重度', () => {
+    const f = reviewContract('第一條 乙方應配合甲方需求無限次修改。').clauses[0].findings[0]
+    expect(f.severity).toBe('high')
+    expect(f.conflictWith).toBeUndefined()
+  })
+})

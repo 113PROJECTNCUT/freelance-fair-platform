@@ -24,5 +24,5 @@ public record ReviewResponse(
     public record Risk(int score, String level, int count) {}
 
     public record FindingDto(String ruleId, String label, Side against, String severity, String plain, String fix,
-                             Integer clauseIndex, String clauseText, boolean againstMe) {}
+                             Integer clauseIndex, String clauseText, Integer conflictWith, boolean againstMe) {}
 }

@@ -28,6 +28,7 @@ function Finding({ f }) {
         <span className={`pill sev-${f.severity}`}>{LEVEL_LABEL[f.severity] ?? f.severity}</span>
         <span className={`pill who-${f.against.toLowerCase()}`}>{AGAINST_LABEL[f.against]}</span>
         {f.againstMe && <span className="pill me">對你不利</span>}
+        {f.conflictWith && <span className="pill conflict">與第 {f.conflictWith} 條矛盾</span>}
         <b>{f.label}</b>
       </div>
       <p className="clause-ref">{f.clauseIndex ? `原文：${f.clauseText}` : '整份合約缺少的約定'}</p>

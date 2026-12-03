@@ -14,12 +14,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class ContractReviewEngine {
 
-    public static final String ENGINE = "rule-based-v1";
+    public static final String ENGINE = "rule-based-v2";
     public static final String DISCLAIMER = "本結果由系統自動產生，僅供參考，不構成法律意見；重要合約請諮詢專業律師。";
 
-    /** 一個發現；clauseIndex 為 null 表示整份合約的缺漏 */
+    /** 一個發現；clauseIndex 為 null 表示整份合約的缺漏；conflictWith 為與本條矛盾的條號 */
     public record Finding(String ruleId, String label, Side against, String severity, String plain, String fix,
-                          Integer clauseIndex, String clauseText) {}
+                          Integer clauseIndex, String clauseText, Integer conflictWith) {}
 
     public record Result(int clauseCount, List<Finding> findings, int freelancerScore, int clientScore) {}
 
@@ -171,13 +171,50 @@ public class ContractReviewEngine {
                     "接案者延遲交付時沒有任何責任，發案方只能一直等。", "約定合理的逾期違約金（例如每日 0.5%，上限 10%）或逾期可解約。")
     );
 
-    // ── 計分 ──
+    // ── 條款互相矛盾（openspec: update-review-scoring） ──
+    // 壞條款在另一條款有衝突的好約定時：嚴重度降一級，並標出矛盾的條號
 
-    static int points(String severity) {
+    private record Conflict(String bad, Pattern good, String what, String fix) {}
+
+    private static final List<Conflict> CONFLICTS = List.of(
+            new Conflict("unlimited-revision", p("修改.{0,6}以\\s*\\d+\\s*次為限|免費修改\\s*\\d+\\s*次|修改次數.{0,6}\\d+\\s*次"),
+                    "限制修改次數", "刪除無限修改的條款，只保留有次數上限的約定。"),
+            new Conflict("vague-acceptance", p("驗收清單|\\d+\\s*日內.{0,12}驗收|驗收.{0,12}\\d+\\s*日內"),
+                    "客觀的驗收清單或期限", "刪除「滿意為止」的條款，以驗收清單與驗收期限為準。"),
+            new Conflict("payment-risk", p("(驗收|交付).{0,12}\\d+\\s*日內.{0,4}(撥款|付款|支付)"),
+                    "明確的付款期限", "刪除付款時間不明的條款，只保留明確的付款期限。"),
+            new Conflict("no-warranty", p("保固|乙方.{0,6}(負責|應).{0,6}(免費)?修補"),
+                    "保固或修補瑕疵", "刪除不負責任的條款，以保固期與修補範圍為準。"),
+            new Conflict("ip-retained", p("(智慧財產權|著作財產權|著作權).{0,20}(歸(屬)?(於)?甲方|移轉(予|給)?甲方)"),
+                    "權利歸發案方", "只保留一種權利歸屬，並寫清楚移轉時點與授權範圍。")
+    );
+
+    static String downgrade(String severity) {
+        return "high".equals(severity) ? "medium" : "low";
+    }
+
+    /** 回傳標註矛盾後的發現；沒有矛盾則原樣回傳 */
+    static Finding markConflict(Finding f, List<Clause> clauses) {
+        for (Conflict c : CONFLICTS) {
+            if (!c.bad().equals(f.ruleId())) continue;
+            for (Clause other : clauses) {
+                if (other.index() == f.clauseIndex() || hit(other.text(), c.good()) == null) continue;
+                return new Finding(f.ruleId(), f.label(), f.against(), downgrade(f.severity()),
+                        f.plain() + "但第 " + other.index() + " 條另有" + c.what() + "的約定，兩條互相矛盾，發生爭議時各說各話。",
+                        c.fix(), f.clauseIndex(), f.clauseText(), other.index());
+            }
+        }
+        return f;
+    }
+
+    // ── 計分 ──
+    // 每項風險視為「出問題的機率」疊加：100 ×（1 − Π(1 − w)）；不會超過 100，每少一項都會下降
+
+    static double weight(String severity) {
         return switch (severity) {
-            case "high" -> 35;
-            case "medium" -> 20;
-            default -> 10;
+            case "high" -> 0.35;
+            case "medium" -> 0.2;
+            default -> 0.1;
         };
     }
 
@@ -192,8 +229,11 @@ public class ContractReviewEngine {
     }
 
     static int sideScore(List<Finding> all, Side side) {
-        int sum = all.stream().filter(f -> isAgainst(f, side)).mapToInt(f -> points(f.severity())).sum();
-        return Math.min(100, sum);
+        double safe = 1;
+        for (Finding f : all) {
+            if (isAgainst(f, side)) safe *= 1 - weight(f.severity());
+        }
+        return (int) Math.round(100 * (1 - safe));
     }
 
     public Result review(String text) {
@@ -202,12 +242,15 @@ public class ContractReviewEngine {
         for (Clause c : clauses) {
             for (Rule r : RULES) {
                 Hit h = r.check().apply(c.text());
-                if (h != null) all.add(new Finding(r.id(), r.label(), r.against(), h.severity(), h.plain(), h.fix(), c.index(), c.text()));
+                if (h != null) {
+                    all.add(markConflict(new Finding(r.id(), r.label(), r.against(), h.severity(), h.plain(), h.fix(),
+                            c.index(), c.text(), null), clauses));
+                }
             }
         }
         for (Missing m : MISSING) {
             if (!m.present().matcher(text).find()) {
-                all.add(new Finding(m.id(), m.label(), m.against(), m.severity(), m.plain(), m.fix(), null, null));
+                all.add(new Finding(m.id(), m.label(), m.against(), m.severity(), m.plain(), m.fix(), null, null, null));
             }
         }
         return new Result(clauses.size(), List.copyOf(all), sideScore(all, Side.FREELANCER), sideScore(all, Side.CLIENT));

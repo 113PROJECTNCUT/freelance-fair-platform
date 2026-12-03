@@ -225,3 +225,6 @@ label.check input { width: auto; margin: 0; }
 .linklike.on { font-weight: 700; text-decoration: underline; }
 .lv-text.lv-high { color: var(--red); font-weight: 700; } .lv-text.lv-medium { color: var(--amber); font-weight: 700; } .lv-text.lv-safe { color: var(--green); font-weight: 700; }
 .row > label.file-btn { flex: none; min-width: 0; }
+.pill.conflict { background: var(--navy); }
+.finding.sev-low { background: #f6f8fa; }
+.pill.sev-low { background: var(--grey); }
