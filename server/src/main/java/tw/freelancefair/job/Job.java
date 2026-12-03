@@ -93,6 +93,11 @@ public class Job {
         this.status = JobStatus.IN_PROGRESS;
     }
 
+    /** 所有里程碑驗收通過後結案（openspec: add-milestones） */
+    public void close() {
+        this.status = JobStatus.CLOSED;
+    }
+
     public Long getId() { return id; }
     public User getClient() { return client; }
     public String getTitle() { return title; }

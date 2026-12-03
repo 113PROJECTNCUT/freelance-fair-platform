@@ -15,4 +15,7 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     List<JobApplication> findByJobIdOrderByCreatedAtAscIdAsc(Long jobId);
 
     List<JobApplication> findByApplicantIdOrderByCreatedAtDescIdDesc(Long applicantId);
+
+    /** 被選定的接案者（openspec: add-milestones） */
+    Optional<JobApplication> findFirstByJobIdAndStatus(Long jobId, ApplicationStatus status);
 }
