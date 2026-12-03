@@ -103,3 +103,10 @@ export const applicationsApi = {
   invite: (jobId, body) => api(`/api/jobs/${encodeURIComponent(jobId)}/invitations`, { method: 'POST', body }),
   myInvitations: () => api('/api/me/invitations'),
 }
+
+/** 合約審查（openspec: add-contract-review-api） */
+export const reviewsApi = {
+  create: (body) => api('/api/reviews', { method: 'POST', body }),
+  get: (id) => api(`/api/reviews/${encodeURIComponent(id)}`),
+  mine: () => api('/api/me/reviews'),
+}

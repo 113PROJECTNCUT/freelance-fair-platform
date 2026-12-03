@@ -62,7 +62,7 @@ export default function JobDetail() {
             {job.applicationCount != null && <><dt>應徵人數</dt><dd>{job.applicationCount} 人</dd></>}
           </dl>
           <p className="muted small">應徵或簽約前，可先用「雙向合約健檢」檢查合約草案。</p>
-          <Link to="/review" className="btn ghost">合約健檢 →</Link>
+          <Link to={isDemo ? "/review" : `/review?jobId=${job.id}`} className="btn ghost">合約健檢 →</Link>
         </section>
       </div>
       <ApplySection job={job} demo={isDemo} onChanged={reloadJob} />

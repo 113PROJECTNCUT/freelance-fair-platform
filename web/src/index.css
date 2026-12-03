@@ -204,3 +204,24 @@ label.check input { width: auto; margin: 0; }
 .application-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .confirm-row { align-items: center; gap: 8px; flex-wrap: wrap; }
 .tag.muted-tag { color: var(--grey); }
+
+/* ── 合約審查依立場呈現（add-contract-review-api） ── */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+.seg button { border: 0; background: #fff; padding: 9px 20px; font: inherit; font-weight: 700; cursor: pointer; color: var(--body); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--blue); color: #fff; }
+.gauge.main { outline: 2px solid currentColor; outline-offset: -2px; }
+.gauge.main.lv-high { color: var(--red); } .gauge.main.lv-medium { color: var(--amber); } .gauge.main.lv-safe { color: var(--green); }
+.review-summary { font-weight: 600; }
+.review-summary.lv-high { background: #fdecea; border-color: #f5b7b1; }
+.review-summary.lv-medium { background: #fef5e7; border-color: #f5cf8e; }
+.review-summary.lv-safe { background: #eafaf1; border-color: #a9dfbf; }
+.finding { border-left: 4px solid transparent; }
+.finding.mine { border-left-color: var(--red); }
+.finding .clause-ref { color: var(--grey); font-size: 13px; }
+.pill.me { background: var(--red); }
+.file-btn { cursor: pointer; }
+.review-history { border-top: 1px dashed var(--line); margin-top: 18px; padding-top: 6px; }
+.linklike.on { font-weight: 700; text-decoration: underline; }
+.lv-text.lv-high { color: var(--red); font-weight: 700; } .lv-text.lv-medium { color: var(--amber); font-weight: 700; } .lv-text.lv-safe { color: var(--green); font-weight: 700; }
+.row > label.file-btn { flex: none; min-width: 0; }

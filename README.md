@@ -75,7 +75,7 @@ GitHub Actions 的 **Cloud smoke test** 每天會實際呼叫雲端後端檢查�
 
 ## 會員系統（Spring Boot 後端）
 
-`server/` 是正式版後端，目前完成 **會員註冊／登入**、**刊登與查詢案件**、**會員中心**、**應徵與選擇接案者**（規格：`openspec/changes/` 下各 change）。
+`server/` 是正式版後端，目前完成 **會員註冊／登入**、**刊登與查詢案件**、**會員中心**、**應徵與選擇接案者**、**依立場的合約審查**（規格：`openspec/changes/` 下各 change）。
 
 | API | 說明 |
 |---|---|
@@ -97,6 +97,9 @@ GitHub Actions 的 **Cloud smoke test** 每天會實際呼叫雲端後端檢查�
 | `GET /api/me/applications` | 我送出的應徵與結果 |
 | `POST /api/jobs/{id}/invitations` | 發案方邀請開放接案的會員應徵：`{freelancerId, message}` |
 | `GET /api/me/invitations` | 我收到的邀請 |
+| `POST /api/reviews` | 合約審查：`{contractText, perspective: FREELANCER/CLIENT, jobId?}`，結果以自己的立場呈現 |
+| `GET /api/reviews/{id}` | 查看自己的一筆審查結果 |
+| `GET /api/me/reviews` | 我的審查紀錄 |
 
 完整需求進度見 [`docs/requirements.md`](docs/requirements.md)（對照專題簡報的需求描述）。
 
