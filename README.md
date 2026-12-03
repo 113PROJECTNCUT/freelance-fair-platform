@@ -75,7 +75,7 @@ GitHub Actions 的 **Cloud smoke test** 每天會實際呼叫雲端後端檢查�
 
 ## 會員系統（Spring Boot 後端）
 
-`server/` 是正式版後端，目前完成 **會員註冊／登入**、**刊登與查詢案件**、**會員中心**、**應徵與選擇接案者**、**依立場的合約審查**（規格：`openspec/changes/` 下各 change）。
+`server/` 是正式版後端，目前完成 **會員註冊／登入**、**刊登與查詢案件**、**會員中心**、**應徵與選擇接案者**、**依立場的合約審查**、**里程碑與到期提醒**（規格：`openspec/changes/` 下各 change）。
 
 | API | 說明 |
 |---|---|
@@ -100,6 +100,13 @@ GitHub Actions 的 **Cloud smoke test** 每天會實際呼叫雲端後端檢查�
 | `POST /api/reviews` | 合約審查：`{contractText, perspective: FREELANCER/CLIENT, jobId?}`，結果以自己的立場呈現 |
 | `GET /api/reviews/{id}` | 查看自己的一筆審查結果 |
 | `GET /api/me/reviews` | 我的審查紀錄 |
+| `GET /api/jobs/{id}/milestones` | 案件里程碑（發案方與被選定的接案者） |
+| `POST /api/jobs/{id}/milestones` | 發案方新增里程碑：`{title, amount, dueDate}` |
+| `DELETE /api/milestones/{id}` | 發案方刪除待交付的里程碑 |
+| `POST /api/milestones/{id}/submit` | 接案者交付：`{note}` |
+| `POST /api/milestones/{id}/approve` | 發案方驗收通過；全部驗收後案件結案 |
+| `POST /api/milestones/{id}/reject` | 發案方退回修改：`{reason}` |
+| `GET /api/me/reminders` | 3 天內到期與已逾期的里程碑提醒（台灣時間） |
 
 完整需求進度見 [`docs/requirements.md`](docs/requirements.md)（對照專題簡報的需求描述）。
 

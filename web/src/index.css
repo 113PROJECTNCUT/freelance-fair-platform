@@ -228,3 +228,29 @@ label.check input { width: auto; margin: 0; }
 .pill.conflict { background: var(--navy); }
 .finding.sev-low { background: #f6f8fa; }
 .pill.sev-low { background: var(--grey); }
+
+/* ── 里程碑與提醒（add-milestones） ── */
+.ms-list { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 14.5px; }
+.ms-list th { text-align: left; color: var(--grey); font-weight: 600; font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.ms-list td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ms-list tr.due-overdue td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+.ms-list tr.due-due_soon td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+.ms-list tfoot td { border-bottom: 0; }
+.ms-actions, .ms-inline { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ms-inline input { flex: 1; min-width: 160px; }
+.ms-add { border-top: 1px dashed var(--line); padding-top: 12px; }
+.ms-add h4 { margin: 0 0 6px; }
+.ms-add .row { align-items: flex-start; margin-top: 0; }
+.ms-add label { display: grid; gap: 4px; }
+.due-badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 8px; margin-top: 3px; background: #eef1f4; color: var(--body); white-space: nowrap; }
+.due-badge.overdue { background: #fdecea; color: var(--red); }
+.due-badge.due_soon { background: #fef5e7; color: var(--amber); }
+.tag.sub { background: #eaf2fb; border-color: #aed3f0; color: var(--blue); }
+.tag.rev { background: #fdecea; border-color: #f5b7b1; color: var(--red); }
+.reminder-card { margin-bottom: 20px; border-left: 4px solid var(--amber); }
+.reminder-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.reminder-list li { display: flex; gap: 12px; align-items: flex-start; }
+.reminder-list li .due-badge { margin-top: 2px; min-width: 76px; text-align: center; }
+.bell { position: relative; margin-left: 8px; padding: 6px 8px; border-radius: 8px; font-size: 17px; line-height: 1; }
+.bell:hover { background: rgba(255,255,255,.12); }
+.bell-count { position: absolute; top: -2px; right: -4px; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; border-radius: 99px; padding: 1px 6px; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { applicationsApi, jobsApi, profileApi } from '../api/client.js'
+import { applicationsApi, jobsApi, milestonesApi, profileApi } from '../api/client.js'
+import ReminderList from './job/ReminderList.jsx'
 import { ROLE_LABEL, useAuth } from '../auth/AuthContext.jsx'
 import { APPLICATION_STATUS_LABEL, JOB_STATUS_LABEL } from '../data/applications.js'
 import { formatBudget } from '../data/jobs.js'
@@ -152,6 +153,7 @@ export default function Account() {
   const [myJobs, setMyJobs] = useState(null)
   const [myApps, setMyApps] = useState(null)
   const [invites, setInvites] = useState(null)
+  const [reminders, setReminders] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -160,6 +162,7 @@ export default function Account() {
     jobsApi.mine().then(setMyJobs).catch(() => setMyJobs([]))
     applicationsApi.mine().then(setMyApps).catch(() => setMyApps([]))
     applicationsApi.myInvitations().then(setInvites).catch(() => setInvites([]))
+    milestonesApi.reminders().then(setReminders).catch(() => setReminders([]))
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <p className="muted">載入中…</p>
@@ -174,6 +177,12 @@ export default function Account() {
         ｜<button className="linklike" onClick={logout}>登出</button>
       </p>
       {error && <p className="form-error">{error}</p>}
+      {reminders?.length > 0 && (
+        <section className="card reminder-card">
+          <h3>🔔 里程碑提醒（{reminders.length}）</h3>
+          <ReminderList items={reminders} />
+        </section>
+      )}
       {!profile ? <p className="muted">載入中…</p> : (
         <div className="grid two">
           <section className="card">

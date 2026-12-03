@@ -110,3 +110,14 @@ export const reviewsApi = {
   get: (id) => api(`/api/reviews/${encodeURIComponent(id)}`),
   mine: () => api('/api/me/reviews'),
 }
+
+/** 里程碑與到期提醒（openspec: add-milestones） */
+export const milestonesApi = {
+  list: (jobId) => api(`/api/jobs/${encodeURIComponent(jobId)}/milestones`),
+  create: (jobId, body) => api(`/api/jobs/${encodeURIComponent(jobId)}/milestones`, { method: 'POST', body }),
+  remove: (id) => api(`/api/milestones/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  submit: (id, note) => api(`/api/milestones/${encodeURIComponent(id)}/submit`, { method: 'POST', body: { note } }),
+  approve: (id) => api(`/api/milestones/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
+  reject: (id, reason) => api(`/api/milestones/${encodeURIComponent(id)}/reject`, { method: 'POST', body: { reason } }),
+  reminders: () => api('/api/me/reminders'),
+}

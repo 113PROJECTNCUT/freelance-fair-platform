@@ -1,4 +1,6 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { milestonesApi } from './api/client.js'
 import Home from './pages/Home.jsx'
 import Review from './pages/Review.jsx'
 import PostJob from './pages/PostJob.jsx'
@@ -22,13 +24,33 @@ const NAV = [
   ['/milestones', '里程碑託管'],
 ]
 
+/** 頁首的里程碑提醒數量；換頁時重新取得（openspec: add-milestones） */
+function ReminderBell({ userId }) {
+  const { pathname } = useLocation()
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    let alive = true
+    milestonesApi.reminders().then((r) => alive && setCount(r.length)).catch(() => {})
+    return () => { alive = false }
+  }, [pathname, userId])
+  if (!count) return null
+  return (
+    <NavLink to="/account" className="bell" title={`${count} 個里程碑快到期或已逾期`}>
+      🔔<span className="bell-count">{count}</span>
+    </NavLink>
+  )
+}
+
 function UserMenu() {
   const { user } = useAuth()
   if (user) {
     return (
-      <NavLink to="/account" className="user-chip" title="我的帳號">
-        {user.displayName}{user.role === 'ADMIN' && <small>{ROLE_LABEL.ADMIN}</small>}
-      </NavLink>
+      <>
+        <ReminderBell userId={user.id} />
+        <NavLink to="/account" className="user-chip" title="我的帳號">
+          {user.displayName}{user.role === 'ADMIN' && <small>{ROLE_LABEL.ADMIN}</small>}
+        </NavLink>
+      </>
     )
   }
   return (

@@ -5,10 +5,13 @@ import { useBackendStatus } from '../auth/BackendNotice.jsx'
 import { JOB_STATUS_LABEL } from '../data/applications.js'
 import { CATEGORY_LABEL, IP_LABEL, SAMPLE_JOBS, formatBudget } from '../data/jobs.js'
 import ApplySection from './job/ApplySection.jsx'
+import MilestoneSection from './job/MilestoneSection.jsx'
+import { useAuth } from '../auth/AuthContext.jsx'
 
 export default function JobDetail() {
   const { id } = useParams()
   const backend = useBackendStatus()
+  const { user } = useAuth()
   const [job, setJob] = useState(null)
   const [error, setError] = useState('')
 
@@ -65,6 +68,7 @@ export default function JobDetail() {
           <Link to={isDemo ? "/review" : `/review?jobId=${job.id}`} className="btn ghost">合約健檢 →</Link>
         </section>
       </div>
+      {!isDemo && user && job.status !== 'OPEN' && <MilestoneSection jobId={job.id} onChanged={reloadJob} />}
       <ApplySection job={job} demo={isDemo} onChanged={reloadJob} />
     </>
   )
