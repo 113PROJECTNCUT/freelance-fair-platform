@@ -304,3 +304,33 @@ label.check input { width: auto; margin: 0; }
   .h-sides > div + div { border-left: 0; border-top: 1px solid var(--rule); }
 }
 .reminder-card.quiet { border-left-color: var(--line); }
+
+/* ── 錢包與託管（add-wallet-and-milestone-escrow） ── */
+.wallet-chip { margin-left: 8px; padding: 5px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 700; color: #d5f5e3; background: rgba(39, 174, 96, .18); white-space: nowrap; }
+.wallet-chip:hover { background: rgba(39, 174, 96, .3); }
+.wallet-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px; margin-bottom: 20px; align-items: stretch; }
+.wallet-balance { background: var(--navy); color: #fff; border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.wallet-balance span { color: #b8c4d1; font-size: 14px; }
+.wallet-balance strong { font-size: clamp(30px, 4vw, 42px); font-weight: 900; letter-spacing: .01em; }
+.wallet-balance small { color: #f9d79a; font-size: 13.5px; }
+.wallet-topup h3 { margin-top: 0; }
+.wallet-topup .row { align-items: center; gap: 8px; margin-top: 8px; }
+.wallet-topup input { flex: 1; min-width: 120px; }
+.tx-list { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.tx-list th { text-align: left; color: var(--grey); font-weight: 600; font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tx-list td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tx-list .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tx-list .in { color: var(--green); font-weight: 700; }
+.tx-list .out { color: var(--body); font-weight: 700; }
+.tx-type { font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: #eef1f4; white-space: nowrap; }
+.tx-type.payout { background: #eafaf1; color: var(--green); }
+.tx-type.escrow_hold { background: #eaf2fb; color: var(--blue); }
+.tx-type.escrow_refund { background: #fef5e7; color: var(--amber); }
+.tag.held { background: #eaf2fb; border-color: #aed3f0; color: var(--blue); }
+.auto-note { color: var(--amber); margin-top: 4px; max-width: 16em; }
+@media (max-width: 760px) {
+  .wallet-top { grid-template-columns: 1fr; }
+  .tx-list th:nth-child(3), .tx-list td:nth-child(3), .tx-list th:nth-child(5), .tx-list td:nth-child(5) { display: none; }
+  .wallet-chip { display: none; }
+  .ms-list { display: block; overflow-x: auto; }
+}

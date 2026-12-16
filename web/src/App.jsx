@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { milestonesApi } from './api/client.js'
+import { milestonesApi, walletApi } from './api/client.js'
+import { ntd } from './data/wallet.js'
 import Home from './pages/Home.jsx'
 import Review from './pages/Review.jsx'
 import PostJob from './pages/PostJob.jsx'
@@ -13,6 +14,7 @@ import Register from './pages/Register.jsx'
 import Account from './pages/Account.jsx'
 import Jobs from './pages/Jobs.jsx'
 import JobDetail from './pages/JobDetail.jsx'
+import Wallet from './pages/Wallet.jsx'
 import { ROLE_LABEL, useAuth } from './auth/AuthContext.jsx'
 
 const NAV = [
@@ -41,11 +43,27 @@ function ReminderBell({ userId }) {
   )
 }
 
+/** 頁首錢包餘額；換頁時重新取得（openspec: add-wallet-and-milestone-escrow） */
+function WalletChip({ userId }) {
+  const { pathname } = useLocation()
+  const [balance, setBalance] = useState(null)
+  useEffect(() => {
+    let alive = true
+    walletApi.get().then((w) => alive && setBalance(w.balance)).catch(() => {})
+    return () => { alive = false }
+  }, [pathname, userId])
+  if (balance == null) return null
+  return (
+    <NavLink to="/wallet" className="wallet-chip" title="我的錢包">{ntd(balance)}</NavLink>
+  )
+}
+
 function UserMenu() {
   const { user } = useAuth()
   if (user) {
     return (
       <>
+        <WalletChip userId={user.id} />
         <ReminderBell userId={user.id} />
         <NavLink to="/account" className="user-chip" title="我的帳號">
           {user.displayName}{user.role === 'ADMIN' && <small>{ROLE_LABEL.ADMIN}</small>}
@@ -92,6 +110,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/wallet" element={<Wallet />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

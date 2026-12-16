@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { milestonesApi } from '../../api/client.js'
 import { MILESTONE_STATUS_LABEL, dueText, todayInTaipei, validateMilestone } from '../../data/milestones.js'
+import { ESCROW_LABEL, FEE_PERCENT, feeOf, ntd, taipeiDateTime } from '../../data/wallet.js'
 
 const STATUS_TAG = { PENDING: '', SUBMITTED: ' sub', REVISION: ' rev', APPROVED: ' open' }
 
@@ -79,9 +81,13 @@ function Actions({ m, role, onDone }) {
     }
   }
 
-  const canSubmit = role === 'FREELANCER' && (m.status === 'PENDING' || m.status === 'REVISION')
+  const held = m.escrowStatus === 'HELD'
+  const waiting = m.status === 'PENDING' || m.status === 'REVISION'
+  const canSubmit = role === 'FREELANCER' && waiting && held
+  const canFund = role === 'CLIENT' && m.status !== 'APPROVED' && m.escrowStatus === 'UNFUNDED'
   const canReview = role === 'CLIENT' && m.status === 'SUBMITTED'
   const canDelete = role === 'CLIENT' && m.status === 'PENDING'
+  const insufficient = error.includes('餘額不足')
 
   if (mode) {
     return (
@@ -99,12 +105,33 @@ function Actions({ m, role, onDone }) {
   }
   return (
     <div className="ms-actions">
+      {canFund && (
+        <button className="btn primary small" disabled={busy} title={`從你的錢包扣 ${ntd(m.amount)}，驗收通過後才撥給接案者`}
+          onClick={() => run(() => milestonesApi.fund(m.id))}>存入託管</button>
+      )}
+      {role === 'FREELANCER' && waiting && !held && <span className="muted small">等發案方存入託管後才能交付</span>}
       {canSubmit && <button className="btn primary small" onClick={() => setMode('submit')}>{m.status === 'REVISION' ? '重新交付' : '交付'}</button>}
       {canReview && <button className="btn primary small" disabled={busy} onClick={() => run(() => milestonesApi.approve(m.id))}>驗收通過</button>}
       {canReview && <button className="btn ghost small" onClick={() => setMode('reject')}>退回修改</button>}
       {canDelete && <button className="linklike small" disabled={busy} onClick={() => run(() => milestonesApi.remove(m.id))}>刪除</button>}
-      {error && <small className="form-error">{error}</small>}
+      {error && <small className="form-error">{error}{insufficient && <> <Link to="/wallet">去儲值</Link></>}</small>}
     </div>
+  )
+}
+
+/** 託管狀態與撥款明細 */
+function EscrowCell({ m }) {
+  const cls = { UNFUNDED: '', HELD: ' held', RELEASED: ' open', REFUNDED: '' }[m.escrowStatus] ?? ''
+  return (
+    <>
+      <span className={`tag${cls}`}>{ESCROW_LABEL[m.escrowStatus] ?? m.escrowStatus}</span>
+      {m.escrowStatus === 'RELEASED' && (
+        <div className="muted small">接案者實收 {ntd(m.payoutAmount)}<br />手續費 {ntd(m.platformFee)}</div>
+      )}
+      {m.escrowStatus === 'HELD' && m.status !== 'APPROVED' && (
+        <div className="muted small">驗收後撥 {ntd(m.amount - feeOf(m.amount))}</div>
+      )}
+    </>
   )
 }
 
@@ -136,7 +163,7 @@ export default function MilestoneSection({ jobId, onChanged }) {
         <p className="muted">{myRole === 'CLIENT' ? '還沒有里程碑，請在下方新增各期的交付項目與到期日。' : '發案方還沒有設定里程碑。'}</p>
       ) : (
         <table className="ms-list">
-          <thead><tr><th>名稱</th><th>金額</th><th>到期日</th><th>狀態</th><th /></tr></thead>
+          <thead><tr><th>名稱</th><th>金額</th><th>到期日</th><th>狀態</th><th>託管</th><th /></tr></thead>
           <tbody>
             {milestones.map((m) => (
               <tr key={m.id} className={m.dueState ? `due-${m.dueState.toLowerCase()}` : ''}>
@@ -150,13 +177,23 @@ export default function MilestoneSection({ jobId, onChanged }) {
                   {m.dueDate}
                   {dueText(m.daysLeft, m.status) && <div className={`due-badge ${m.dueState ? m.dueState.toLowerCase() : ''}`}>{dueText(m.daysLeft, m.status)}</div>}
                 </td>
-                <td><span className={`tag${STATUS_TAG[m.status]}`}>{MILESTONE_STATUS_LABEL[m.status]}</span></td>
+                <td>
+                  <span className={`tag${STATUS_TAG[m.status]}`}>{MILESTONE_STATUS_LABEL[m.status]}</span>
+                  {m.autoApproved && <div className="muted small">逾期自動驗收</div>}
+                  {m.status === 'SUBMITTED' && m.autoApproveAt && (
+                    <div className="small auto-note">發案方需於 {taipeiDateTime(m.autoApproveAt)} 前驗收，逾期自動驗收</div>
+                  )}
+                </td>
+                <td><EscrowCell m={m} /></td>
                 <td><Actions m={m} role={myRole} onDone={refresh} /></td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr><td colSpan={5} className="muted small">合計 NT$ {totalAmount.toLocaleString()}，已驗收 NT$ {approvedAmount.toLocaleString()}</td></tr>
+            <tr><td colSpan={6} className="muted small">
+              合計 {ntd(totalAmount)}，已驗收 {ntd(approvedAmount)}，託管中 {ntd(milestones.filter((x) => x.escrowStatus === 'HELD').reduce((a, x) => a + x.amount, 0))}。
+              撥款時平台收取 {FEE_PERCENT}% 手續費。
+            </td></tr>
           </tfoot>
         </table>
       )}
