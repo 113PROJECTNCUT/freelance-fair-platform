@@ -1,0 +1,13 @@
+{
+  "install": "mkdir -p \"$HOME/.m2\" && { [ -f \"$HOME/.m2/settings.xml\" ] || printf '%s\\n' '<settings xmlns=\"http://maven.apache.org/SETTINGS/1.2.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd\"><mirrors><mirror><id>google-maven-central</id><name>GCS Maven Central mirror</name><url>https://maven-central.storage-download.googleapis.com/maven2</url><mirrorOf>central</mirrorOf></mirror></mirrors></settings>' > \"$HOME/.m2/settings.xml\"; } && (cd web && npm ci --no-audit --no-fund) && (cd server && mvn -B -ntp test-compile) && { command -v openspec >/dev/null 2>&1 || npm install -g --no-audit --no-fund @fission-ai/openspec; }",
+  "terminals": [
+    {
+      "name": "Backend (Spring Boot)",
+      "command": "cd server && mvn -B -ntp spring-boot:run"
+    },
+    {
+      "name": "Frontend (Vite)",
+      "command": "cd web && npm run dev"
+    }
+  ]
+}
