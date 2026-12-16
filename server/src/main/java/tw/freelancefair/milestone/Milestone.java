@@ -1,6 +1,7 @@
 package tw.freelancefair.milestone;
 
 import jakarta.persistence.*;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -13,6 +14,9 @@ import tw.freelancefair.job.Job;
         @Index(name = "idx_milestone_job", columnList = "job_id"),
         @Index(name = "idx_milestone_due", columnList = "due_date")})
 public class Milestone {
+
+    /** 交付後的驗收期；逾期未驗收也未退回則自動驗收（openspec: add-wallet-and-milestone-escrow） */
+    public static final Duration ACCEPTANCE_PERIOD = Duration.ofDays(7);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -53,6 +57,28 @@ public class Milestone {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    // ── 託管（既有資料為 NULL，一律視為 UNFUNDED） ──
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "escrow_status", length = 20)
+    private EscrowStatus escrowStatus;
+
+    @Column(name = "platform_fee")
+    private Integer platformFee;
+
+    @Column(name = "payout_amount")
+    private Integer payoutAmount;
+
+    @Column(name = "funded_at")
+    private Instant fundedAt;
+
+    @Column(name = "released_at")
+    private Instant releasedAt;
+
+    @Column(name = "auto_approved")
+    private Boolean autoApproved;
+
     protected Milestone() {
     }
 
@@ -68,15 +94,37 @@ public class Milestone {
         this.createdAt = Instant.now();
     }
 
-    public void submit(String note) {
+    public void submit(String note, Instant now) {
         this.status = MilestoneStatus.SUBMITTED;
         this.submissionNote = note;
-        this.submittedAt = Instant.now();
+        this.submittedAt = now;
     }
 
-    public void approve() {
+    public void approve(Instant now, boolean auto) {
         this.status = MilestoneStatus.APPROVED;
-        this.approvedAt = Instant.now();
+        this.approvedAt = now;
+        this.autoApproved = auto;
+    }
+
+    public void markFunded(Instant now) {
+        this.escrowStatus = EscrowStatus.HELD;
+        this.fundedAt = now;
+    }
+
+    public void markReleased(int fee, int payout, Instant now) {
+        this.escrowStatus = EscrowStatus.RELEASED;
+        this.platformFee = fee;
+        this.payoutAmount = payout;
+        this.releasedAt = now;
+    }
+
+    public void markRefunded() {
+        this.escrowStatus = EscrowStatus.REFUNDED;
+    }
+
+    /** 自動驗收時間；只有待驗收時才有 */
+    public Instant autoApproveAt() {
+        return status == MilestoneStatus.SUBMITTED && submittedAt != null ? submittedAt.plus(ACCEPTANCE_PERIOD) : null;
     }
 
     public void requestRevision(String reason) {
@@ -95,4 +143,9 @@ public class Milestone {
     public Instant getSubmittedAt() { return submittedAt; }
     public Instant getApprovedAt() { return approvedAt; }
     public Instant getCreatedAt() { return createdAt; }
+    public EscrowStatus getEscrowStatus() { return escrowStatus == null ? EscrowStatus.UNFUNDED : escrowStatus; }
+    public Integer getPlatformFee() { return platformFee; }
+    public Integer getPayoutAmount() { return payoutAmount; }
+    public Instant getReleasedAt() { return releasedAt; }
+    public boolean isAutoApproved() { return Boolean.TRUE.equals(autoApproved); }
 }

@@ -1,6 +1,7 @@
 package tw.freelancefair.milestone;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -29,13 +30,15 @@ public class MilestoneService {
     private final MilestoneRepository milestones;
     private final JobRepository jobs;
     private final JobApplicationRepository applications;
+    private final EscrowService escrow;
     private final Clock clock;
 
     public MilestoneService(MilestoneRepository milestones, JobRepository jobs,
-                            JobApplicationRepository applications, Clock clock) {
+                            JobApplicationRepository applications, EscrowService escrow, Clock clock) {
         this.milestones = milestones;
         this.jobs = jobs;
         this.applications = applications;
+        this.escrow = escrow;
         this.clock = clock;
     }
 
@@ -75,7 +78,24 @@ public class MilestoneService {
         if (m.getStatus() != MilestoneStatus.PENDING) {
             throw new ApiException(HttpStatus.CONFLICT, "已交付或已驗收的里程碑不能刪除");
         }
+        if (m.getEscrowStatus() == EscrowStatus.HELD) escrow.refund(m); // 已託管的款項退回發案方
         milestones.delete(m);
+    }
+
+    // ── 託管（openspec: add-wallet-and-milestone-escrow） ──
+
+    @Transactional
+    public MilestoneResponse fund(Long userId, Long milestoneId) {
+        Milestone m = loadMilestone(milestoneId);
+        requireClient(m.getJob(), userId, "只有發案方可以存入託管");
+        if (m.getStatus() == MilestoneStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "已驗收的里程碑不需要託管");
+        }
+        if (m.getEscrowStatus() != EscrowStatus.UNFUNDED) {
+            throw new ApiException(HttpStatus.CONFLICT, "這個里程碑已經存入託管");
+        }
+        escrow.fund(m);
+        return MilestoneResponse.from(m, today());
     }
 
     // ── 交付／驗收／退回 ──
@@ -90,8 +110,11 @@ public class MilestoneService {
         if (m.getStatus() != MilestoneStatus.PENDING && m.getStatus() != MilestoneStatus.REVISION) {
             throw new ApiException(HttpStatus.CONFLICT, "這個里程碑目前不能交付");
         }
+        if (m.getEscrowStatus() != EscrowStatus.HELD) {
+            throw new ApiException(HttpStatus.CONFLICT, "發案方尚未把這一期的款項存入託管，暫時不能交付");
+        }
         String note = req == null || req.note() == null || req.note().isBlank() ? null : req.note().strip();
-        m.submit(note);
+        m.submit(note, Instant.now(clock));
         return MilestoneResponse.from(m, today());
     }
 
@@ -101,10 +124,7 @@ public class MilestoneService {
         Job job = m.getJob();
         requireClient(job, userId, "只有發案方可以驗收");
         requireSubmitted(m);
-        m.approve();
-        boolean allApproved = milestones.findByJobIdOrderByDueDateAscIdAsc(job.getId()).stream()
-                .allMatch(x -> x.getStatus() == MilestoneStatus.APPROVED);
-        if (allApproved) job.close();
+        escrow.approveAndRelease(m, false); // 撥款給接案者；全部驗收後結案
         return MilestoneResponse.from(m, today());
     }
 

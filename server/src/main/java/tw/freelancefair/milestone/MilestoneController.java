@@ -12,14 +12,22 @@ import tw.freelancefair.milestone.dto.*;
 public class MilestoneController {
 
     private final MilestoneService service;
+    private final AutoApproveService autoApprove;
 
-    public MilestoneController(MilestoneService service) {
+    public MilestoneController(MilestoneService service, AutoApproveService autoApprove) {
         this.service = service;
+        this.autoApprove = autoApprove;
     }
 
     @GetMapping("/jobs/{jobId}/milestones")
     public JobMilestonesResponse list(@AuthenticationPrincipal Long userId, @PathVariable Long jobId) {
+        autoApprove.sweep(); // 先補上逾期自動驗收
         return service.list(userId, jobId);
+    }
+
+    @PostMapping("/milestones/{id}/fund")
+    public MilestoneResponse fund(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
+        return service.fund(userId, id);
     }
 
     @PostMapping("/jobs/{jobId}/milestones")
@@ -54,6 +62,7 @@ public class MilestoneController {
 
     @GetMapping("/me/reminders")
     public List<ReminderResponse> reminders(@AuthenticationPrincipal Long userId) {
+        autoApprove.sweep();
         return service.reminders(userId);
     }
 }

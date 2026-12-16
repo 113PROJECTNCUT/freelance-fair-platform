@@ -1,5 +1,6 @@
 package tw.freelancefair.milestone;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,4 +23,18 @@ public interface MilestoneRepository extends JpaRepository<Milestone, Long> {
             order by m.dueDate asc, m.id asc
             """)
     List<Milestone> findReminders(@Param("userId") Long userId, @Param("limit") LocalDate limit);
+
+    /** 我身為發案方，目前託管中的總金額（openspec: add-wallet-and-milestone-escrow） */
+    @Query("""
+            select coalesce(sum(m.amount), 0L) from Milestone m
+            where m.job.client.id = :userId and m.escrowStatus = tw.freelancefair.milestone.EscrowStatus.HELD
+            """)
+    long sumHeldByClient(@Param("userId") Long userId);
+
+    /** 交付時間早於 cutoff、仍待驗收的里程碑（逾期自動驗收） */
+    @Query("""
+            select m from Milestone m join fetch m.job
+            where m.status = tw.freelancefair.milestone.MilestoneStatus.SUBMITTED and m.submittedAt < :cutoff
+            """)
+    List<Milestone> findAutoApprovable(@Param("cutoff") Instant cutoff);
 }

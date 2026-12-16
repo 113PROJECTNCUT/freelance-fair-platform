@@ -49,6 +49,8 @@ class MilestoneControllerTest {
         long appId = apply(freelancer, jobId);
         mvc.perform(auth(post("/api/jobs/" + jobId + "/applications/" + appId + "/accept"), client))
                 .andExpect(status().isOk());
+        // 交付前須先託管（add-wallet-and-milestone-escrow），先幫發案方儲值
+        postJson("/api/me/wallet/topup", client, Map.of("amount", 100000)).andExpect(status().isOk());
     }
 
     // ── 工具 ──
@@ -99,9 +101,12 @@ class MilestoneControllerTest {
         return postJson("/api/jobs/" + job + "/milestones", who, Map.of("title", title, "amount", 10000, "dueDate", due.toString()));
     }
 
+    /** 新增並存入託管，接案者才能交付 */
     private long createOk(String title, LocalDate due) throws Exception {
         String res = create(client, jobId, title, due).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return json.readTree(res).get("id").asLong();
+        long id = json.readTree(res).get("id").asLong();
+        mvc.perform(auth(post("/api/milestones/" + id + "/fund"), client)).andExpect(status().isOk());
+        return id;
     }
 
     private ResultActions submit(Member who, long id) throws Exception {
