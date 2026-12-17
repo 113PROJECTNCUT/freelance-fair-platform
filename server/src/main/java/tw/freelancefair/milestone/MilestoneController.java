@@ -65,4 +65,11 @@ public class MilestoneController {
         autoApprove.sweep();
         return service.reminders(userId);
     }
+
+    /** 我的里程碑待辦，依角色分類（openspec: update-member-center-modes） */
+    @GetMapping("/me/todos")
+    public List<TodoResponse> todos(@AuthenticationPrincipal Long userId) {
+        autoApprove.sweep();
+        return service.todos(userId);
+    }
 }

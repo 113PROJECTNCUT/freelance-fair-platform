@@ -49,7 +49,7 @@
 `ReminderBell` 改呼叫 `/api/me/todos`，以 `myRole === mode` 過濾計數；依賴 `pathname`、`userId`、`mode`，切換模式即重新計算（已載入的資料直接重新過濾，不必再打 API）。
 
 ### 8. 手機版
-在既有 760px 斷點加入：模式分頁 `position: sticky; top: 0`（頁首不固定，因此 top 為 0），`.grid.two` 已在 900px 改單欄，摘要卡片改為兩欄換行。
+在既有 760px 斷點加入：模式分頁 `position: sticky; top: 60px`（頁首本身固定在最上方、高 60px，分頁接在頁首下面），`.grid.two` 已在 900px 改單欄，摘要卡片改為兩欄換行。
 
 ## Risks / Trade-offs
 

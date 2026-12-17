@@ -24,6 +24,26 @@ public interface MilestoneRepository extends JpaRepository<Milestone, Long> {
             """)
     List<Milestone> findReminders(@Param("userId") Long userId, @Param("limit") LocalDate limit);
 
+    /** 我是被選定接案者的案件中，待交付或退回修改、到期日在 limit 以前的里程碑（openspec: update-member-center-modes） */
+    @Query("""
+            select m from Milestone m join fetch m.job j
+            where m.status in (tw.freelancefair.milestone.MilestoneStatus.PENDING,
+                               tw.freelancefair.milestone.MilestoneStatus.REVISION)
+              and m.dueDate <= :limit
+              and exists (select a.id from JobApplication a
+                          where a.job = j and a.applicant.id = :userId
+                            and a.status = tw.freelancefair.application.ApplicationStatus.ACCEPTED)
+            """)
+    List<Milestone> findFreelancerTodos(@Param("userId") Long userId, @Param("limit") LocalDate limit);
+
+    /** 我是發案方的案件中，尚未驗收的里程碑（openspec: update-member-center-modes） */
+    @Query("""
+            select m from Milestone m join fetch m.job j
+            where j.client.id = :userId
+              and m.status <> tw.freelancefair.milestone.MilestoneStatus.APPROVED
+            """)
+    List<Milestone> findClientOpen(@Param("userId") Long userId);
+
     /** 我身為發案方，目前託管中的總金額（openspec: add-wallet-and-milestone-escrow） */
     @Query("""
             select coalesce(sum(m.amount), 0L) from Milestone m

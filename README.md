@@ -147,6 +147,7 @@ GitHub Actions 的 **Cloud smoke test** 每天會實際呼叫雲端後端檢查�
 | `POST /api/milestones/{id}/approve` | 發案方驗收通過；全部驗收後案件結案 |
 | `POST /api/milestones/{id}/reject` | 發案方退回修改：`{reason}` |
 | `GET /api/me/reminders` | 3 天內到期與已逾期的里程碑提醒（台灣時間） |
+| `GET /api/me/todos` | 我的里程碑待辦，依角色分類：接案者的快到期／逾期；發案方的待驗收（附驗收期限）、未託管、快到期／逾期 |
 | `GET /api/me/wallet` | 我的錢包：餘額、託管中金額、收支紀錄 |
 | `POST /api/me/wallet/topup` | 模擬儲值：`{amount}`（1–100,000） |
 | `POST /api/milestones/{id}/fund` | 發案方把里程碑金額存入託管；託管後接案者才能交付 |

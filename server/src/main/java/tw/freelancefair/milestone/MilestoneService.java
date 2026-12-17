@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
@@ -151,6 +153,40 @@ public class MilestoneService {
                             days, days < 0 ? "OVERDUE" : "DUE_SOON", m.getStatus(), role);
                 })
                 .toList();
+    }
+
+    // ── 我的待辦（openspec: update-member-center-modes） ──
+
+    @Transactional(readOnly = true)
+    public List<TodoResponse> todos(Long userId) {
+        LocalDate today = today();
+        LocalDate limit = today.plusDays(MilestoneResponse.DUE_SOON_DAYS);
+        List<TodoResponse> result = new ArrayList<>();
+        for (Milestone m : milestones.findFreelancerTodos(userId, limit)) {
+            result.add(todo(m, FREELANCER, dueKind(m, today), m.getDueDate(), today));
+        }
+        for (Milestone m : milestones.findClientOpen(userId)) {
+            if (m.getStatus() == MilestoneStatus.SUBMITTED) {
+                LocalDate deadline = LocalDate.ofInstant(m.autoApproveAt(), clock.getZone());
+                result.add(todo(m, CLIENT, "AWAITING_APPROVAL", deadline, today));
+            } else if (m.getStatus() == MilestoneStatus.PENDING && m.getEscrowStatus() == EscrowStatus.UNFUNDED) {
+                result.add(todo(m, CLIENT, "UNFUNDED", m.getDueDate(), today));
+            } else if (!m.getDueDate().isAfter(limit)) {
+                result.add(todo(m, CLIENT, dueKind(m, today), m.getDueDate(), today));
+            }
+        }
+        result.sort(Comparator.comparing(TodoResponse::date).thenComparing(TodoResponse::milestoneId));
+        return result;
+    }
+
+    private static String dueKind(Milestone m, LocalDate today) {
+        return m.getDueDate().isBefore(today) ? "OVERDUE" : "DUE_SOON";
+    }
+
+    private static TodoResponse todo(Milestone m, String role, String kind, LocalDate date, LocalDate today) {
+        Job job = m.getJob();
+        return new TodoResponse(m.getId(), job.getId(), job.getTitle(), m.getTitle(), role, kind, date,
+                ChronoUnit.DAYS.between(today, date), m.getStatus(), m.getEscrowStatus());
     }
 
     // ── 工具 ──
