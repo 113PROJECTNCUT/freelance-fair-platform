@@ -19,7 +19,7 @@
 
 | # | 需求 | 狀態 | 對應 |
 |---|---|---|---|
-| F1 | 可於會員中心修改基本資料與作品集 | ✅ | `PUT /api/me/profile`、`/api/me/portfolio`、`/account` 頁 |
+| F1 | 可於會員中心修改基本資料與作品集 | ✅ | `PUT /api/me/profile`、`/api/me/portfolio`、`/account` 頁；會員中心分「接案者／發案方」檢視模式，導覽列跟著切換（見 `update-member-center-modes`） |
 | F2 | 可瀏覽並應徵發案方刊登的案件 | ✅ | `POST /api/jobs/{id}/applications`、`/jobs/:id` 頁（見 `add-job-application`） |
 | F3 | 可於簽約前上傳合約草案，申請 AI 合約風險審查 | ✅（規則式，LLM 未接） | `POST /api/reviews`、`/review` 頁可上傳 .txt／.docx（見 `add-contract-review-api`） |
 | F4 | 可查看 AI 風險分級（高／中／安全）與白話文摘要 | ✅（規則式，LLM 未接） | 依立場顯示「你的風險／對方風險」與白話摘要 |
@@ -31,12 +31,12 @@
 
 | # | 需求 | 狀態 | 對應 |
 |---|---|---|---|
-| C1 | 可於會員中心修改基本資料 | ✅ | 同 F1（同一個帳號） |
+| C1 | 可於會員中心修改基本資料 | ✅ | 同 F1（同一個帳號）；發案方模式只顯示發案相關內容與待處理數字 |
 | C2 | 可刊登案件：需求、預算、驗收標準、修改次數上限、權利歸屬 | ✅ | `POST /api/jobs`、`/post` 頁 |
 | C3 | 可瀏覽接案者資料並邀請或選擇接案者 | ✅ | `/freelancers`、`POST /api/jobs/{id}/invitations`、`…/applications/{id}/accept` |
 | C4 | 可上傳合約草案申請 AI 審查，標出對發案方不公平的條款 | ✅（規則式，LLM 未接） | 以發案方立場審查，標出「對你不利」 |
-| C5 | 可依里程碑將款項先存入平台託管 | ✅ | `POST /api/milestones/{id}/fund`，案件頁里程碑「存入託管」（虛擬錢包模擬） |
-| C6 | 可於驗收期內驗收，通過放款、未通過要求修改 | ✅ | `…/approve`、`…/reject`；驗收通過撥款；交付 7 天未驗收自動驗收撥款 |
+| C5 | 可依里程碑將款項先存入平台託管 | ✅ | `POST /api/milestones/{id}/fund`，案件頁里程碑「存入託管」（虛擬錢包模擬）；未託管的里程碑列入發案方待辦 `GET /api/me/todos` |
+| C6 | 可於驗收期內驗收，通過放款、未通過要求修改 | ✅ | `…/approve`、`…/reject`；驗收通過撥款；交付 7 天未驗收自動驗收撥款；待驗收與驗收期限列入發案方待辦 |
 | C7 | 可對接案者評價，並於逾期交付時依約處理 | ⬜ | |
 
 ## 平台／管理員

@@ -120,6 +120,8 @@ export const milestonesApi = {
   approve: (id) => api(`/api/milestones/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
   reject: (id, reason) => api(`/api/milestones/${encodeURIComponent(id)}/reject`, { method: 'POST', body: { reason } }),
   reminders: () => api('/api/me/reminders'),
+  /** 我的里程碑待辦，依角色分類（openspec: update-member-center-modes） */
+  todos: () => api('/api/me/todos'),
   /** 存入託管（openspec: add-wallet-and-milestone-escrow） */
   fund: (id) => api(`/api/milestones/${encodeURIComponent(id)}/fund`, { method: 'POST' }),
 }

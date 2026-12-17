@@ -16,28 +16,35 @@ import Jobs from './pages/Jobs.jsx'
 import JobDetail from './pages/JobDetail.jsx'
 import Wallet from './pages/Wallet.jsx'
 import { ROLE_LABEL, useAuth } from './auth/AuthContext.jsx'
+import { useViewMode } from './auth/ViewModeContext.jsx'
+import { MODE_LABEL, navVisible, todosFor } from './data/memberCenter.js'
 
+// modes：只在這些檢視模式顯示；沒有 modes 表示兩種模式都顯示；未登入全部顯示（openspec: update-member-center-modes）
 const NAV = [
-  ['/', '首頁'],
-  ['/jobs', '找案件'],
-  ['/post', '刊登案件'],
-  ['/freelancers', '找接案者'],
-  ['/review', '雙向合約健檢'],
-  ['/milestones', '里程碑託管'],
+  { to: '/', label: '首頁' },
+  { to: '/jobs', label: '找案件', modes: ['FREELANCER'] },
+  { to: '/post', label: '刊登案件', modes: ['CLIENT'] },
+  { to: '/freelancers', label: '找接案者', modes: ['CLIENT'] },
+  { to: '/review', label: '雙向合約健檢' },
+  { to: '/milestones', label: '里程碑託管' },
 ]
 
-/** 頁首的里程碑提醒；登入後一律顯示，有提醒時加上數量；換頁時重新取得（openspec: add-milestones） */
-function ReminderBell({ userId }) {
+/**
+ * 頁首的里程碑待辦；登入後一律顯示，只計算目前檢視模式的待辦；換頁時重新取得，切換模式時直接重新過濾
+ * （openspec: add-milestones、update-member-center-modes）
+ */
+function ReminderBell({ userId, mode }) {
   const { pathname } = useLocation()
-  const [count, setCount] = useState(0)
+  const [todos, setTodos] = useState([])
   useEffect(() => {
     let alive = true
-    milestonesApi.reminders().then((r) => alive && setCount(r.length)).catch(() => {})
+    milestonesApi.todos().then((r) => alive && setTodos(r)).catch(() => {})
     return () => { alive = false }
   }, [pathname, userId])
-  const title = count ? `${count} 個里程碑快到期或已逾期` : '目前沒有快到期的里程碑'
+  const count = todosFor(todos, mode).length
+  const title = count ? `${MODE_LABEL[mode]}有 ${count} 個里程碑待辦` : `${MODE_LABEL[mode]}目前沒有里程碑待辦`
   return (
-    <NavLink to="/account" className={`bell${count ? ' has' : ''}`} title={title} aria-label={`里程碑提醒：${title}`}>
+    <NavLink to="/account" className={`bell${count ? ' has' : ''}`} title={title} aria-label={`里程碑待辦：${title}`}>
       🔔{count > 0 && <span className="bell-count">{count}</span>}
     </NavLink>
   )
@@ -60,11 +67,13 @@ function WalletChip({ userId }) {
 
 function UserMenu() {
   const { user } = useAuth()
-  if (user) {
+  const { mode } = useViewMode()
+  if (user && mode) {
     return (
       <>
+        <NavLink to="/account" className="mode-chip" title="目前的檢視模式，到會員中心切換">{MODE_LABEL[mode]}</NavLink>
         <WalletChip userId={user.id} />
-        <ReminderBell userId={user.id} />
+        <ReminderBell userId={user.id} mode={mode} />
         <NavLink to="/account" className="user-chip" title="我的帳號">
           {user.displayName}{user.role === 'ADMIN' && <small>{ROLE_LABEL.ADMIN}</small>}
         </NavLink>
@@ -79,6 +88,7 @@ function UserMenu() {
 }
 
 export default function App() {
+  const { mode } = useViewMode()
   return (
     <>
       <header className="topbar">
@@ -87,7 +97,7 @@ export default function App() {
             <span className="brand-mark">✓</span> 公平接案平台
           </NavLink>
           <nav>
-            {NAV.map(([to, label]) => (
+            {NAV.filter((item) => navVisible(item, mode)).map(({ to, label }) => (
               <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
                 {label}
               </NavLink>

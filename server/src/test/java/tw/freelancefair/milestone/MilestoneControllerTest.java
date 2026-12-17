@@ -293,4 +293,83 @@ class MilestoneControllerTest {
         Member other = signUp("路人");
         mvc.perform(auth(get("/api/me/reminders"), other)).andExpect(jsonPath("$.length()").value(0));
     }
+
+    // ── Requirement: 我的里程碑待辦（openspec: update-member-center-modes） ──
+
+    @Test
+    void 待辦_接案者看到快到期的待交付里程碑() throws Exception {
+        long id = createOk("設計稿確認", today.plusDays(2));
+        mvc.perform(auth(get("/api/me/todos"), freelancer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].milestoneId").value(id))
+                .andExpect(jsonPath("$[0].myRole").value("FREELANCER"))
+                .andExpect(jsonPath("$[0].kind").value("DUE_SOON"))
+                .andExpect(jsonPath("$[0].daysLeft").value(2));
+    }
+
+    @Test
+    void 待辦_發案方看到待驗收與驗收期限() throws Exception {
+        long id = createOk("設計稿確認", today.plusDays(20));
+        submit(freelancer, id).andExpect(status().isOk());
+        mvc.perform(auth(get("/api/me/todos"), client))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].milestoneId").value(id))
+                .andExpect(jsonPath("$[0].myRole").value("CLIENT"))
+                .andExpect(jsonPath("$[0].kind").value("AWAITING_APPROVAL"))
+                .andExpect(jsonPath("$[0].date").value(today.plusDays(7).toString()))
+                .andExpect(jsonPath("$[0].daysLeft").value(7));
+        // 已交付，接案者不再有待交付的待辦
+        mvc.perform(auth(get("/api/me/todos"), freelancer)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void 待辦_發案方看到還沒託管的里程碑() throws Exception {
+        String res = create(client, jobId, "上線", today.plusDays(30)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = json.readTree(res).get("id").asLong();
+        mvc.perform(auth(get("/api/me/todos"), client))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].milestoneId").value(id))
+                .andExpect(jsonPath("$[0].kind").value("UNFUNDED"))
+                .andExpect(jsonPath("$[0].escrowStatus").value("UNFUNDED"))
+                .andExpect(jsonPath("$[0].daysLeft").value(30));
+    }
+
+    @Test
+    void 待辦_發案方看到已託管快到期的里程碑_且依日期排序() throws Exception {
+        long later = createOk("上線", today.plusDays(3));
+        long overdue = insertOverdue("前期訪談", 1);
+        mvc.perform(auth(get("/api/me/todos"), client))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].milestoneId").value(overdue))
+                .andExpect(jsonPath("$[0].kind").value("UNFUNDED"))
+                .andExpect(jsonPath("$[1].milestoneId").value(later))
+                .andExpect(jsonPath("$[1].kind").value("DUE_SOON"));
+        mvc.perform(auth(get("/api/me/todos"), freelancer))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].kind").value("OVERDUE"))
+                .andExpect(jsonPath("$[0].daysLeft").value(-1));
+    }
+
+    @Test
+    void 待辦_已驗收不出現() throws Exception {
+        long id = createOk("設計稿確認", today.plusDays(1));
+        submit(freelancer, id).andExpect(status().isOk());
+        approve(client, id).andExpect(status().isOk());
+        mvc.perform(auth(get("/api/me/todos"), client)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(auth(get("/api/me/todos"), freelancer)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void 待辦_無關會員看不到() throws Exception {
+        createOk("設計稿確認", today.plusDays(1));
+        Member other = signUp("路人");
+        mvc.perform(auth(get("/api/me/todos"), other)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void 待辦_未登入_401() throws Exception {
+        mvc.perform(get("/api/me/todos")).andExpect(status().isUnauthorized());
+    }
 }
