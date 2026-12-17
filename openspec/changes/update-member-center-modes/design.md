@@ -27,7 +27,7 @@
 - 替代方案：用網址參數（`/account?mode=client`）。導覽列也要依模式變，網址參數會在換頁時遺失。
 
 ### 2. 強調色用 CSS 變數
-`body.mode-freelancer { --accent: var(--green); }`、`body.mode-client { --accent: var(--blue); }`，預設 `--accent: var(--blue)`（未登入維持原樣）。只有會員中心標題、分頁底線、主要按鈕、頁首模式標籤使用 `--accent`，其他頁面的配色不變，避免大範圍視覺回歸。
+兩種模式都用藍色（使用者決定不以顏色區分模式），定義 `--accent: var(--blue)`；`<body>` 仍加上 `mode-freelancer`／`mode-client` class，之後若要依模式換色只需加 CSS。只有會員中心標題、分頁底線、主要按鈕、頁首模式標籤使用 `--accent`，其他頁面的配色不變，避免大範圍視覺回歸。
 
 ### 3. 導覽列設定加上 `modes` 欄位
 `NAV` 每一項加上 `modes: ['FREELANCER','CLIENT']` 之類的標記；`App.jsx` 在已登入時依 `mode` 過濾，未登入顯示全部。路由表不變，所以隱藏的頁面仍可用網址開啟。

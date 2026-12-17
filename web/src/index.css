@@ -337,8 +337,6 @@ label.check input { width: auto; margin: 0; }
 
 /* 會員中心檢視模式（openspec: update-member-center-modes） */
 :root { --accent: var(--blue); --accent-dark: var(--dblue); --accent-soft: #eaf2fb; }
-body.mode-freelancer { --accent: var(--green); --accent-dark: #1e8449; --accent-soft: #eafaf1; }
-body.mode-client { --accent: var(--blue); --accent-dark: var(--dblue); --accent-soft: #eaf2fb; }
 .account .page-title { color: var(--accent); }
 .account .btn.primary { background: var(--accent); }
 .account .btn.primary:hover { background: var(--accent-dark); }
