@@ -62,6 +62,7 @@ public class JobApplication {
 
     public void accept() { this.status = ApplicationStatus.ACCEPTED; }
     public void reject() { this.status = ApplicationStatus.REJECTED; }
+    public void cancel() { this.status = ApplicationStatus.CANCELLED; }
 
     public Long getId() { return id; }
     public Job getJob() { return job; }

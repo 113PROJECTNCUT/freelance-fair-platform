@@ -32,7 +32,7 @@
 | # | 需求 | 狀態 | 對應 |
 |---|---|---|---|
 | C1 | 可於會員中心修改基本資料 | ✅ | 同 F1（同一個帳號）；發案方模式只顯示發案相關內容與待處理數字 |
-| C2 | 可刊登案件：需求、預算、驗收標準、修改次數上限、權利歸屬 | ✅ | `POST /api/jobs`、`/post` 頁 |
+| C2 | 可刊登案件：需求、預算、驗收標準、修改次數上限、權利歸屬 | ✅ | `POST /api/jobs`、`/post` 頁；招募中可取消案件 `POST /api/jobs/{id}/cancel`（會員中心、案件頁；見 `add-job-cancellation`） |
 | C3 | 可瀏覽接案者資料並邀請或選擇接案者 | ✅ | `/freelancers`、`POST /api/jobs/{id}/invitations`、`…/applications/{id}/accept` |
 | C4 | 可上傳合約草案申請 AI 審查，標出對發案方不公平的條款 | ✅（規則式，LLM 未接） | 以發案方立場審查，標出「對你不利」 |
 | C5 | 可依里程碑將款項先存入平台託管 | ✅ | `POST /api/milestones/{id}/fund`，案件頁里程碑「存入託管」（虛擬錢包模擬）；未託管的里程碑列入發案方待辦 `GET /api/me/todos` |

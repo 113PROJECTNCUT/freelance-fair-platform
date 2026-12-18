@@ -2,14 +2,19 @@ package tw.freelancefair.job;
 
 import static tw.freelancefair.job.JobRepository.*;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tw.freelancefair.application.ApplicationStatus;
+import tw.freelancefair.application.JobApplication;
 import tw.freelancefair.application.JobApplicationRepository;
 import tw.freelancefair.common.ApiException;
+import tw.freelancefair.job.dto.CancelJobRequest;
 import tw.freelancefair.job.dto.CreateJobRequest;
 import tw.freelancefair.job.dto.JobResponse;
 import tw.freelancefair.user.User;
@@ -69,5 +74,31 @@ public class JobService {
     @Transactional(readOnly = true)
     public List<JobResponse> mine(Long userId) {
         return jobs.findByClientIdOrderByCreatedAtDesc(userId).stream().map(this::toResponse).toList();
+    }
+
+    // ── 取消案件（openspec: add-job-cancellation） ──
+
+    static final int CANCEL_REASON_MAX = 200;
+
+    @Transactional
+    public JobResponse cancel(Long userId, Long jobId, CancelJobRequest req) {
+        Job job = jobs.findForUpdate(jobId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "找不到這個案件"));
+        if (!Objects.equals(job.getClient().getId(), userId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "只能取消自己刊登的案件");
+        }
+        if (job.getStatus() != JobStatus.OPEN) {
+            throw new ApiException(HttpStatus.CONFLICT, "只有招募中的案件可以取消");
+        }
+        String reason = req == null || req.reason() == null ? null : req.reason().strip();
+        if (reason != null && reason.isEmpty()) reason = null;
+        if (reason != null && reason.length() > CANCEL_REASON_MAX) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "取消原因最多 " + CANCEL_REASON_MAX + " 字", "reason");
+        }
+        job.cancel(reason, Instant.now());
+        applications.findByJobIdOrderByCreatedAtAscIdAsc(jobId).stream()
+                .filter(a -> a.getStatus() == ApplicationStatus.PENDING)
+                .forEach(JobApplication::cancel);
+        return toResponse(job);
     }
 }

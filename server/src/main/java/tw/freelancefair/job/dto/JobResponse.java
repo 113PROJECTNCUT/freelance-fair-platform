@@ -21,7 +21,10 @@ public record JobResponse(
         ClientInfo client,
         Instant createdAt,
         /** 目前應徵人數（openspec: add-job-application） */
-        long applicationCount
+        long applicationCount,
+        /** 取消時間與原因，未取消為 null（openspec: add-job-cancellation） */
+        Instant cancelledAt,
+        String cancelReason
 ) {
     /** 公開顯示的發案方資訊：不含 Email */
     public record ClientInfo(Long id, String displayName) {}
@@ -31,6 +34,6 @@ public record JobResponse(
                 j.getBudgetMin(), j.getBudgetMax(), j.getDeadline(), j.getRevisionLimit(),
                 j.getIpOwnership(), j.isPortfolioAllowed(), List.copyOf(j.getAcceptanceCriteria()),
                 j.getStatus(), new ClientInfo(j.getClient().getId(), j.getClient().getDisplayName()),
-                j.getCreatedAt(), applicationCount);
+                j.getCreatedAt(), applicationCount, j.getCancelledAt(), j.getCancelReason());
     }
 }

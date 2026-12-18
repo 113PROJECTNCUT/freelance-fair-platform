@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import { JOB_STATUS_LABEL } from '../../data/applications.js'
 import { formatBudget } from '../../data/jobs.js'
 import { JOB_FILTERS, clientSummary, filterByStatus, todosFor } from '../../data/memberCenter.js'
+import CancelJobDialog from '../job/CancelJobDialog.jsx'
 import { DisplayNameForm } from './ProfileForms.jsx'
 import { StatusFilter, SummaryCards, TodoList } from './Shared.jsx'
 
 /** 會員中心：發案方模式（openspec: update-member-center-modes） */
-export default function ClientView({ profile, setProfile, jobs, todos }) {
+export default function ClientView({ profile, setProfile, jobs, todos, onJobChanged }) {
   const [jobFilter, setJobFilter] = useState('ALL')
+  const [cancelling, setCancelling] = useState(null)
   const mine = todos && todosFor(todos, 'CLIENT')
   const s = clientSummary(jobs, todos)
   const shownJobs = filterByStatus(jobs, jobFilter)
@@ -52,7 +54,13 @@ export default function ClientView({ profile, setProfile, jobs, todos }) {
                   {shownJobs.map((j) => (
                     <li key={j.id}>
                       <Link to={`/jobs/${j.id}`}>{j.title}</Link>
-                      <span className="muted small">{formatBudget(j.budgetMin, j.budgetMax)}｜{JOB_STATUS_LABEL[j.status] ?? j.status}｜應徵 {j.applicationCount ?? 0} 人</span>
+                      <span className="job-row-meta">
+                        <span className="muted small">{formatBudget(j.budgetMin, j.budgetMax)}｜
+                          <span className={j.status === 'CANCELLED' ? 'error-text' : ''}>{JOB_STATUS_LABEL[j.status] ?? j.status}</span>｜應徵 {j.applicationCount ?? 0} 人</span>
+                        {j.status === 'OPEN' && (
+                          <button type="button" className="btn link-danger" onClick={() => setCancelling(j)}>取消案件</button>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -60,6 +68,10 @@ export default function ClientView({ profile, setProfile, jobs, todos }) {
             </>
           )}
       </section>
+      {cancelling && (
+        <CancelJobDialog job={cancelling} onClose={() => setCancelling(null)}
+          onCancelled={(updated) => { setCancelling(null); onJobChanged(updated) }} />
+      )}
     </>
   )
 }

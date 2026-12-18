@@ -61,6 +61,13 @@ public class Job {
     @Column(nullable = false, length = 20)
     private JobStatus status = JobStatus.OPEN;
 
+    /** 取消時間與原因（openspec: add-job-cancellation） */
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancel_reason", length = 200)
+    private String cancelReason;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -98,6 +105,13 @@ public class Job {
         this.status = JobStatus.CLOSED;
     }
 
+    /** 發案方在招募中取消案件（openspec: add-job-cancellation） */
+    public void cancel(String reason, Instant now) {
+        this.status = JobStatus.CANCELLED;
+        this.cancelReason = reason;
+        this.cancelledAt = now;
+    }
+
     public Long getId() { return id; }
     public User getClient() { return client; }
     public String getTitle() { return title; }
@@ -112,4 +126,6 @@ public class Job {
     public List<String> getAcceptanceCriteria() { return acceptanceCriteria; }
     public JobStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public String getCancelReason() { return cancelReason; }
 }

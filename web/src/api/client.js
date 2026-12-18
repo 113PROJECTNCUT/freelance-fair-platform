@@ -77,6 +77,8 @@ export const jobsApi = {
   get: (id) => api(`/api/jobs/${encodeURIComponent(id)}`, { auth: false }),
   create: (job) => api('/api/jobs', { method: 'POST', body: job }),
   mine: () => api('/api/me/jobs'),
+  /** 發案方取消招募中的案件（openspec: add-job-cancellation） */
+  cancel: (id, reason) => api(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: { reason } }),
 }
 
 export const profileApi = {

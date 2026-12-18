@@ -47,7 +47,8 @@ export default function Account() {
       </div>
       {error && <p className="form-error">{error}</p>}
       {mode === 'CLIENT'
-        ? <ClientView profile={profile} setProfile={setProfile} jobs={myJobs} todos={todos} />
+        ? <ClientView profile={profile} setProfile={setProfile} jobs={myJobs} todos={todos}
+            onJobChanged={(updated) => setMyJobs((list) => list.map((j) => (j.id === updated.id ? updated : j)))} />
         : <FreelancerView profile={profile} setProfile={setProfile} apps={myApps} invites={invites} todos={todos} />}
     </div>
   )
