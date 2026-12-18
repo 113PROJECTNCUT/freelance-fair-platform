@@ -127,6 +127,7 @@ GitHub Actions 的 **Cloud smoke test** 每天會實際呼叫雲端後端檢查�
 | `GET /api/jobs` | 公開案件列表，可帶 `category`、`keyword`、`minBudget`、`maxBudget` |
 | `GET /api/jobs/{id}` | 案件詳情 |
 | `GET /api/me/jobs` | 我刊登的案件 |
+| `POST /api/jobs/{id}/cancel` | 發案方取消招募中的案件：`{reason?}`（最多 200 字）；待審應徵改為「案件已取消」，案件不再出現在搜尋 |
 | `GET` / `PUT /api/me/profile` | 我的資料：顯示名稱、自我介紹、技能、開放接案 |
 | `POST /api/me/portfolio`、`DELETE /api/me/portfolio/{id}` | 新增／刪除作品 |
 | `GET /api/members` | 找接案者（只列開放接案），可帶 `keyword`、`skill` |

@@ -4,7 +4,7 @@ import { applicationsApi } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { APPLICATION_STATUS_LABEL, validateApplication } from '../../data/applications.js'
 
-const STATUS_CLASS = { PENDING: '', ACCEPTED: ' open', REJECTED: ' muted-tag' }
+const STATUS_CLASS = { PENDING: '', ACCEPTED: ' open', REJECTED: ' muted-tag', CANCELLED: ' cancelled' }
 
 function StatusTag({ status }) {
   return <span className={`tag${STATUS_CLASS[status] ?? ''}`}>{APPLICATION_STATUS_LABEL[status] ?? status}</span>
@@ -121,7 +121,7 @@ function OwnerView({ job, onChanged }) {
   if (!apps) return error ? <p className="form-error">{error}</p> : <p className="muted">載入中…</p>
   return (
     <>
-      {job.status === 'OPEN' && <p className="muted small">選定一位後，案件會改為「進行中」並停止招募，其他應徵者會標示為未錄取；目前無法取消。</p>}
+      {job.status === 'OPEN' && <p className="muted small">選定一位後，案件會改為「進行中」並停止招募，其他應徵者會標示為未錄取；選定後就不能取消案件。</p>}
       {error && <p className="form-error">{error}</p>}
       {apps.length === 0 ? <p className="muted">還沒有人應徵。可以到<Link to="/freelancers">找接案者</Link>邀請合適的人。</p> : (
         <ul className="application-list">
@@ -160,6 +160,7 @@ export default function ApplySection({ job, demo, onChanged }) {
   let body
   if (demo) body = <p className="muted">這是示範資料。應徵需要連線後端，請在雲端版網站登入後使用。</p>
   else if (loading) body = <p className="muted">載入中…</p>
+  else if (job.status === 'CANCELLED' && !isOwner) body = <p className="muted">此案件已取消，無法應徵。</p>
   else if (!user) body = <p><Link to="/login">登入</Link>後即可應徵這個案件。</p>
   else if (isOwner) body = <OwnerView job={job} onChanged={onChanged} />
   else body = <ApplicantView job={job} onChanged={onChanged} />

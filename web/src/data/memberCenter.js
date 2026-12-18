@@ -61,8 +61,8 @@ export function filterByStatus(list, status, key = 'status') {
   return status === 'ALL' ? (list ?? []) : (list ?? []).filter((item) => item[key] === status)
 }
 
-export const JOB_FILTERS = [['ALL', '全部'], ['OPEN', '招募中'], ['IN_PROGRESS', '進行中'], ['CLOSED', '已結案']]
-export const APPLICATION_FILTERS = [['ALL', '全部'], ['PENDING', '待審'], ['ACCEPTED', '已錄取'], ['REJECTED', '未錄取']]
+export const JOB_FILTERS = [['ALL', '全部'], ['OPEN', '招募中'], ['IN_PROGRESS', '進行中'], ['CLOSED', '已結案'], ['CANCELLED', '已取消']]
+export const APPLICATION_FILTERS = [['ALL', '全部'], ['PENDING', '待審'], ['ACCEPTED', '已錄取'], ['REJECTED', '未錄取'], ['CANCELLED', '案件已取消']]
 
 /** 待辦的標籤文字、要我做什麼、是否緊急 */
 export function todoText(t) {

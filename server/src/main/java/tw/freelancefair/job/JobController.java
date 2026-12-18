@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import tw.freelancefair.job.dto.CancelJobRequest;
 import tw.freelancefair.job.dto.CreateJobRequest;
 import tw.freelancefair.job.dto.JobResponse;
 
@@ -35,6 +36,13 @@ public class JobController {
     @GetMapping("/jobs/{id}")
     public JobResponse get(@PathVariable Long id) {
         return jobService.get(id);
+    }
+
+    /** 發案方取消招募中的案件（openspec: add-job-cancellation） */
+    @PostMapping("/jobs/{id}/cancel")
+    public JobResponse cancel(@AuthenticationPrincipal Long userId, @PathVariable Long id,
+                              @RequestBody(required = false) CancelJobRequest req) {
+        return jobService.cancel(userId, id, req);
     }
 
     @GetMapping("/me/jobs")

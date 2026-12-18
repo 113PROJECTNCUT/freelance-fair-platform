@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  clientSummary, countByStatus, filterByStatus, freelancerSummary, navVisible, readMode, saveMode, todoText,
+  APPLICATION_FILTERS, JOB_FILTERS, clientSummary, countByStatus, filterByStatus, freelancerSummary, navVisible, readMode, saveMode, todoText,
 } from './memberCenter.js'
 
 function memoryStorage(init = {}) {
@@ -70,4 +70,12 @@ describe('待辦文字', () => {
     .toEqual({ badge: '已逾期 1 天', action: '請修改後重新交付', urgent: true }))
   it('發案方等待交付', () => expect(todoText({ myRole: 'CLIENT', kind: 'DUE_SOON', daysLeft: 2, status: 'PENDING' }).action)
     .toBe('等待接案者交付'))
+})
+
+describe('篩選含已取消（openspec: add-job-cancellation）', () => {
+  const jobs = [{ status: 'OPEN' }, { status: 'CANCELLED' }, { status: 'CANCELLED' }]
+  it('案件篩選有已取消', () => expect(JOB_FILTERS.map(([k]) => k)).toContain('CANCELLED'))
+  it('應徵篩選有案件已取消', () => expect(APPLICATION_FILTERS.map(([k]) => k)).toContain('CANCELLED'))
+  it('計數含已取消', () => expect(countByStatus(jobs).CANCELLED).toBe(2))
+  it('篩選已取消', () => expect(filterByStatus(jobs, 'CANCELLED')).toHaveLength(2))
 })
