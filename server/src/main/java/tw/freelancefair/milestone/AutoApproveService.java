@@ -1,6 +1,7 @@
 package tw.freelancefair.milestone;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -27,8 +28,12 @@ public class AutoApproveService {
     /** 回傳本次自動驗收的筆數；獨立 transaction，不受呼叫端唯讀 transaction 影響 */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int sweep() {
-        Instant cutoff = Instant.now(clock).minus(Milestone.ACCEPTANCE_PERIOD);
-        var due = milestones.findAutoApprovable(cutoff);
+        Instant now = Instant.now(clock);
+        // 各里程碑驗收期不同：先以最短驗收期粗篩，再逐筆判斷（openspec: update-escrow-acceptance-period）
+        Instant cutoff = now.minus(Duration.ofDays(Milestone.MIN_ACCEPTANCE_DAYS));
+        var due = milestones.findAutoApprovable(cutoff).stream()
+                .filter(m -> m.autoApproveAt() != null && m.autoApproveAt().isBefore(now))
+                .toList();
         for (Milestone m : due) escrow.approveAndRelease(m, true);
         return due.size();
     }

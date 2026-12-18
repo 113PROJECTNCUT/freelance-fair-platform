@@ -47,7 +47,7 @@ export default function Wallet() {
   return (
     <>
       <h1 className="page-title">我的錢包</h1>
-      <p className="page-sub">發案方把每期款項存入託管，接案者交付、發案方驗收通過後撥款，平台收取 {FEE_PERCENT}% 手續費。交付後 7 天內沒有驗收也沒有退回，會自動驗收撥款。</p>
+      <p className="page-sub">發案方把每期款項存入託管，接案者交付、發案方驗收通過後撥款，平台收取 {FEE_PERCENT}% 手續費。接案者交付後，發案方要在該期的驗收期內（預設 7 天，可設 3–14 天）驗收或退回，逾期會自動驗收撥款。</p>
 
       <div className="wallet-top">
         <section className="wallet-balance">

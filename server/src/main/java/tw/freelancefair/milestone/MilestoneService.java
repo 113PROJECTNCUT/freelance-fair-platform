@@ -69,7 +69,8 @@ public class MilestoneService {
         if (req.dueDate().isBefore(today())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "到期日不能早於今天", "dueDate");
         }
-        Milestone m = milestones.save(new Milestone(job, req.title().strip(), req.amount(), req.dueDate()));
+        Milestone m = milestones.save(new Milestone(job, req.title().strip(), req.amount(), req.dueDate(),
+                req.acceptanceDays() == null ? Milestone.DEFAULT_ACCEPTANCE_DAYS : req.acceptanceDays()));
         return MilestoneResponse.from(m, today());
     }
 

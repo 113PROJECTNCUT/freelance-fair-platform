@@ -24,7 +24,10 @@ export function todayInTaipei(now = new Date()) {
 }
 
 /** 新增里程碑表單驗證（與後端一致） */
-export function validateMilestone({ title, amount, dueDate }, today = todayInTaipei()) {
+/** 驗收期（天）：3–14，預設 7（openspec: update-escrow-acceptance-period） */
+export const ACCEPTANCE_DAYS = { min: 3, max: 14, default: 7 }
+
+export function validateMilestone({ title, amount, dueDate, acceptanceDays }, today = todayInTaipei()) {
   const e = {}
   if (!title?.trim()) e.title = '請輸入里程碑名稱'
   else if (title.trim().length > 50) e.title = '里程碑名稱最多 50 字'
@@ -34,5 +37,9 @@ export function validateMilestone({ title, amount, dueDate }, today = todayInTai
   else if (n > 10_000_000) e.amount = '金額過高'
   if (!dueDate) e.dueDate = '請選擇到期日'
   else if (dueDate < today) e.dueDate = '到期日不能早於今天'
+  if (acceptanceDays !== '' && acceptanceDays != null) {
+    const d = Number(acceptanceDays)
+    if (!Number.isInteger(d) || d < ACCEPTANCE_DAYS.min || d > ACCEPTANCE_DAYS.max) e.acceptanceDays = '驗收期需 3–14 天'
+  }
   return e
 }

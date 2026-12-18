@@ -15,8 +15,10 @@ import tw.freelancefair.job.Job;
         @Index(name = "idx_milestone_due", columnList = "due_date")})
 public class Milestone {
 
-    /** 交付後的驗收期；逾期未驗收也未退回則自動驗收（openspec: add-wallet-and-milestone-escrow） */
-    public static final Duration ACCEPTANCE_PERIOD = Duration.ofDays(7);
+    /** 驗收期：交付後這麼多天內未驗收也未退回則自動驗收（openspec: update-escrow-acceptance-period） */
+    public static final int DEFAULT_ACCEPTANCE_DAYS = 7;
+    public static final int MIN_ACCEPTANCE_DAYS = 3;
+    public static final int MAX_ACCEPTANCE_DAYS = 14;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -79,14 +81,23 @@ public class Milestone {
     @Column(name = "auto_approved")
     private Boolean autoApproved;
 
+    /** 這一期的驗收期（天）；既有資料為 NULL，一律視為 7 天 */
+    @Column(name = "acceptance_days")
+    private Integer acceptanceDays;
+
     protected Milestone() {
     }
 
     public Milestone(Job job, String title, int amount, LocalDate dueDate) {
+        this(job, title, amount, dueDate, DEFAULT_ACCEPTANCE_DAYS);
+    }
+
+    public Milestone(Job job, String title, int amount, LocalDate dueDate, int acceptanceDays) {
         this.job = job;
         this.title = title;
         this.amount = amount;
         this.dueDate = dueDate;
+        this.acceptanceDays = acceptanceDays;
     }
 
     @PrePersist
@@ -124,7 +135,7 @@ public class Milestone {
 
     /** 自動驗收時間；只有待驗收時才有 */
     public Instant autoApproveAt() {
-        return status == MilestoneStatus.SUBMITTED && submittedAt != null ? submittedAt.plus(ACCEPTANCE_PERIOD) : null;
+        return status == MilestoneStatus.SUBMITTED && submittedAt != null ? submittedAt.plus(Duration.ofDays(getAcceptanceDays())) : null;
     }
 
     public void requestRevision(String reason) {
@@ -148,4 +159,5 @@ public class Milestone {
     public Integer getPayoutAmount() { return payoutAmount; }
     public Instant getReleasedAt() { return releasedAt; }
     public boolean isAutoApproved() { return Boolean.TRUE.equals(autoApproved); }
+    public int getAcceptanceDays() { return acceptanceDays == null ? DEFAULT_ACCEPTANCE_DAYS : acceptanceDays; }
 }

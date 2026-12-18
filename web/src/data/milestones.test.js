@@ -26,4 +26,8 @@ describe('新增里程碑驗證', () => {
   it('合格', () => expect(validateMilestone(ok, '2026-12-03')).toEqual({}))
   it('到期日已過', () => expect(validateMilestone({ ...ok, dueDate: '2026-12-02' }, '2026-12-03')).toHaveProperty('dueDate'))
   it('金額為 0', () => expect(validateMilestone({ ...ok, amount: '0' }, '2026-12-03')).toHaveProperty('amount'))
+  it('驗收期不填', () => expect(validateMilestone({ ...ok, acceptanceDays: '' }, '2026-12-03')).toEqual({}))
+  it('驗收期 5 天', () => expect(validateMilestone({ ...ok, acceptanceDays: '5' }, '2026-12-03')).toEqual({}))
+  it('驗收期 2 天', () => expect(validateMilestone({ ...ok, acceptanceDays: '2' }, '2026-12-03')).toHaveProperty('acceptanceDays'))
+  it('驗收期 15 天', () => expect(validateMilestone({ ...ok, acceptanceDays: '15' }, '2026-12-03')).toHaveProperty('acceptanceDays'))
 })

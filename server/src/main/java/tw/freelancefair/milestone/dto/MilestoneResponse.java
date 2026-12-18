@@ -25,7 +25,8 @@ public record MilestoneResponse(
         Integer platformFee,
         Integer payoutAmount,
         Instant autoApproveAt,
-        boolean autoApproved
+        boolean autoApproved,
+        int acceptanceDays
 ) {
     public static final int DUE_SOON_DAYS = 3;
 
@@ -40,6 +41,6 @@ public record MilestoneResponse(
         long days = java.time.temporal.ChronoUnit.DAYS.between(today, m.getDueDate());
         return new MilestoneResponse(m.getId(), m.getJob().getId(), m.getTitle(), m.getAmount(), m.getDueDate(),
                 m.getStatus(), m.getSubmissionNote(), m.getRevisionReason(), days, dueState(m.getStatus(), days),
-                m.getEscrowStatus(), m.getPlatformFee(), m.getPayoutAmount(), m.autoApproveAt(), m.isAutoApproved());
+                m.getEscrowStatus(), m.getPlatformFee(), m.getPayoutAmount(), m.autoApproveAt(), m.isAutoApproved(), m.getAcceptanceDays());
     }
 }

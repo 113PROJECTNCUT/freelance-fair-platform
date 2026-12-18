@@ -110,6 +110,20 @@ class EscrowControllerTest {
         return json.readTree(res).get("id").asLong();
     }
 
+    private ResultActions createWithDays(Integer days) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("title", "整站上線");
+        body.put("amount", 10000);
+        body.put("dueDate", today.plusDays(7).toString());
+        if (days != null) body.put("acceptanceDays", days);
+        return postJson("/api/jobs/" + jobId + "/milestones", client, body);
+    }
+
+    private long milestoneWithDays(int days) throws Exception {
+        String res = createWithDays(days).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return json.readTree(res).get("id").asLong();
+    }
+
     private ResultActions fund(Member who, long id) throws Exception {
         return mvc.perform(auth(post("/api/milestones/" + id + "/fund"), who));
     }
@@ -287,5 +301,59 @@ class EscrowControllerTest {
         assertThat(w.get("balance").asLong()).isEqualTo(50000);
         assertThat(w.at("/transactions/0/type").asText()).isEqualTo("ESCROW_REFUND");
         assertThat(w.get("heldAmount").asLong()).isZero();
+    }
+
+    // ── openspec: update-escrow-acceptance-period ──
+    // Requirement: 驗收期由發案方設定
+
+    @Test
+    void 不填驗收期() throws Exception {
+        createWithDays(null).andExpect(status().isCreated()).andExpect(jsonPath("$.acceptanceDays").value(7));
+    }
+
+    @Test
+    void 自訂驗收期() throws Exception {
+        createWithDays(5).andExpect(status().isCreated()).andExpect(jsonPath("$.acceptanceDays").value(5));
+    }
+
+    @Test
+    void 驗收期超出範圍_400() throws Exception {
+        createWithDays(2).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("acceptanceDays"));
+        createWithDays(15).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("acceptanceDays"));
+    }
+
+    // Requirement: 依驗收期自動驗收
+
+    @Test
+    void 超過自訂驗收期自動驗收() throws Exception {
+        topup(client, 50000);
+        long id = milestoneWithDays(5);
+        fund(client, id).andExpect(status().isOk());
+        submit(freelancer, id).andExpect(status().isOk());
+        submittedDaysAgo(id, 6);
+
+        assertThat(wallet(freelancer).get("balance").asLong()).isEqualTo(9400);
+        JsonNode m = milestoneOf(id);
+        assertThat(m.get("status").asText()).isEqualTo("APPROVED");
+        assertThat(m.get("autoApproved").asBoolean()).isTrue();
+    }
+
+    @Test
+    void 自訂驗收期內不自動驗收() throws Exception {
+        topup(client, 50000);
+        long id = milestoneWithDays(10);
+        fund(client, id).andExpect(status().isOk());
+        submit(freelancer, id).andExpect(status().isOk());
+        submittedDaysAgo(id, 8); // 超過預設的 7 天，但還在自訂的 10 天內
+
+        assertThat(wallet(freelancer).get("balance").asLong()).isZero();
+        JsonNode m = milestoneOf(id);
+        assertThat(m.get("status").asText()).isEqualTo("SUBMITTED");
+        assertThat(m.get("acceptanceDays").asInt()).isEqualTo(10);
+        Instant autoAt = Instant.parse(m.get("autoApproveAt").asText());
+        assertThat(autoAt).isBetween(Instant.now().plus(Duration.ofDays(2)).minusSeconds(60),
+                Instant.now().plus(Duration.ofDays(2)).plusSeconds(60));
     }
 }

@@ -15,5 +15,10 @@ public record CreateMilestoneRequest(
 
         /** 不早於今天的檢查在 service 以台灣時間判斷 */
         @NotNull(message = "請選擇到期日")
-        LocalDate dueDate
+        LocalDate dueDate,
+
+        /** 驗收期（天），選填，不填為 7（openspec: update-escrow-acceptance-period） */
+        @Min(value = 3, message = "驗收期需 3–14 天")
+        @Max(value = 14, message = "驗收期需 3–14 天")
+        Integer acceptanceDays
 ) {}

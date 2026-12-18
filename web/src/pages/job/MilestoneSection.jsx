@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { milestonesApi } from '../../api/client.js'
-import { MILESTONE_STATUS_LABEL, dueText, todayInTaipei, validateMilestone } from '../../data/milestones.js'
+import { ACCEPTANCE_DAYS, MILESTONE_STATUS_LABEL, dueText, todayInTaipei, validateMilestone } from '../../data/milestones.js'
 import { ESCROW_LABEL, FEE_PERCENT, feeOf, ntd, taipeiDateTime } from '../../data/wallet.js'
 
 const STATUS_TAG = { PENDING: '', SUBMITTED: ' sub', REVISION: ' rev', APPROVED: ' open' }
@@ -14,7 +14,8 @@ function errorsOf(err) {
 }
 
 function AddForm({ jobId, onAdded }) {
-  const [form, setForm] = useState({ title: '', amount: '', dueDate: '' })
+  const empty = { title: '', amount: '', dueDate: '', acceptanceDays: String(ACCEPTANCE_DAYS.default) }
+  const [form, setForm] = useState(empty)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
@@ -26,8 +27,13 @@ function AddForm({ jobId, onAdded }) {
     if (Object.keys(fe).length) return
     setBusy(true)
     try {
-      await milestonesApi.create(jobId, { title: form.title.trim(), amount: Number(form.amount), dueDate: form.dueDate })
-      setForm({ title: '', amount: '', dueDate: '' })
+      await milestonesApi.create(jobId, {
+        title: form.title.trim(),
+        amount: Number(form.amount),
+        dueDate: form.dueDate,
+        acceptanceDays: form.acceptanceDays === '' ? undefined : Number(form.acceptanceDays),
+      })
+      setForm(empty)
       onAdded()
     } catch (err) {
       setErrors(errorsOf(err))
@@ -51,6 +57,12 @@ function AddForm({ jobId, onAdded }) {
         <label>到期日
           <input type="date" min={todayInTaipei()} value={form.dueDate} onChange={set('dueDate')} />
           {errors.dueDate && <small className="form-error">{errors.dueDate}</small>}
+        </label>
+        <label>驗收期（天）
+          <input type="number" min={ACCEPTANCE_DAYS.min} max={ACCEPTANCE_DAYS.max} step={1} value={form.acceptanceDays}
+            onChange={set('acceptanceDays')} />
+          <small className="muted">交付後幾天內要驗收，逾期自動驗收（3–14 天）</small>
+          {errors.acceptanceDays && <small className="form-error">{errors.acceptanceDays}</small>}
         </label>
       </div>
       {errors.form && <p className="form-error">{errors.form}</p>}
@@ -180,6 +192,7 @@ export default function MilestoneSection({ jobId, onChanged }) {
                 <td>
                   <span className={`tag${STATUS_TAG[m.status]}`}>{MILESTONE_STATUS_LABEL[m.status]}</span>
                   {m.autoApproved && <div className="muted small">逾期自動驗收</div>}
+                  {m.status !== 'APPROVED' && m.status !== 'SUBMITTED' && <div className="muted small">驗收期 {m.acceptanceDays ?? ACCEPTANCE_DAYS.default} 天</div>}
                   {m.status === 'SUBMITTED' && m.autoApproveAt && (
                     <div className="small auto-note">發案方需於 {taipeiDateTime(m.autoApproveAt)} 前驗收，逾期自動驗收</div>
                   )}
