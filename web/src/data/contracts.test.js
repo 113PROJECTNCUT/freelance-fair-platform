@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contractTodoText, pinError, reachedEnd, signPayload, stampTime, tamperAmount, validateSigner } from './contracts.js'
+import { contractTodoText, pinError, reachedEnd, remainingText, signDaysError, signPayload, stampTime, tamperAmount, validateSigner } from './contracts.js'
 
 describe('簽署資料檢查', () => {
   it('姓名與末四碼正確時沒有錯誤', () => {
@@ -25,6 +25,24 @@ describe('讀完合約', () => {
     expect(reachedEnd({ scrollTop: 0, clientHeight: 300, scrollHeight: 900 })).toBe(false)
     expect(reachedEnd({ scrollTop: 599.5, clientHeight: 300, scrollHeight: 900 })).toBe(true)
     expect(reachedEnd({ scrollTop: 0, clientHeight: 300, scrollHeight: 300 })).toBe(true)
+  })
+})
+
+describe('簽署期限', () => {
+  it('需為 1–14 的整數', () => {
+    for (const ok of ['1', '7', 14]) expect(signDaysError(ok)).toBe('')
+    for (const bad of ['', '0', '15', '2.5', 'abc']) expect(signDaysError(bad)).not.toBe('')
+  })
+  it('剩餘時間', () => {
+    const now = Date.parse('2026-12-24T00:00:00Z')
+    expect(remainingText('2026-12-27T00:00:00Z', now)).toBe('剩 3 天')
+    expect(remainingText('2026-12-26T05:30:00Z', now)).toBe('剩 2 天 5 小時')
+    expect(remainingText('2026-12-24T03:00:00Z', now)).toBe('剩 3 小時')
+    expect(remainingText('2026-12-24T00:10:00Z', now)).toBe('剩不到 1 小時')
+    expect(remainingText('2026-12-24T00:00:00Z', now)).toBe('已逾期')
+  })
+  it('待簽署的待辦顯示期限', () => {
+    expect(contractTodoText({ kind: 'TO_SIGN', signDeadline: '2099-01-01T00:00:00Z' }).action).toMatch(/2099\/01\/01/)
   })
 })
 

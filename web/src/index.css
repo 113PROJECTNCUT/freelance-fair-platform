@@ -426,3 +426,9 @@ label.check input { width: auto; margin: 0; }
 .due-badge.to_send, .due-badge.to_sign { background: #fef5e7; color: #9c640c; }
 .contract-pending { background: #fef5e7; border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
 @media (max-width: 560px) { .stamps, .sign-methods { grid-template-columns: 1fr; } }
+
+/* 簽署期限（openspec: add-contract-signing-deadline） */
+.send-contract { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
+.send-contract label.inline input { width: 80px; }
+.contract-expired { background: #fdf3f2; border: 1px solid #f5b7b1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.contract-expired p { margin: 0 0 8px; }

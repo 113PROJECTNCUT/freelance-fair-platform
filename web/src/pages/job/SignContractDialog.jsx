@@ -28,7 +28,7 @@ function FakeQrCode() {
 }
 
 /** 模擬自然人憑證簽署：填資料與選方式 → 實體卡或手機掃碼 → 完成（openspec: add-contract-signing） */
-export default function SignContractDialog({ contractId, onClose, onSigned }) {
+export default function SignContractDialog({ contractId, onClose, onSigned, onFailed }) {
   const [step, setStep] = useState('FORM') // FORM → DETECT → READ → PIN → DONE，或 FORM → QR → DONE
   const [form, setForm] = useState({ signerName: '', idLast4: '' })
   const [method, setMethod] = useState('CARD')
@@ -78,6 +78,7 @@ export default function SignContractDialog({ contractId, onClose, onSigned }) {
       setStep('DONE')
     } catch (err) {
       setErrors({ form: err.errors?.[0]?.message ?? err.message })
+      onFailed()
     } finally {
       setPin('')
       setBusy(false)
