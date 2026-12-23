@@ -15,6 +15,7 @@ import tw.freelancefair.application.ApplicationStatus;
 import tw.freelancefair.application.JobApplication;
 import tw.freelancefair.application.JobApplicationRepository;
 import tw.freelancefair.common.ApiException;
+import tw.freelancefair.contract.ContractService;
 import tw.freelancefair.job.Job;
 import tw.freelancefair.job.JobRepository;
 import tw.freelancefair.job.JobStatus;
@@ -33,14 +34,17 @@ public class MilestoneService {
     private final JobRepository jobs;
     private final JobApplicationRepository applications;
     private final EscrowService escrow;
+    private final ContractService contracts;
     private final Clock clock;
 
     public MilestoneService(MilestoneRepository milestones, JobRepository jobs,
-                            JobApplicationRepository applications, EscrowService escrow, Clock clock) {
+                            JobApplicationRepository applications, EscrowService escrow,
+                            ContractService contracts, Clock clock) {
         this.milestones = milestones;
         this.jobs = jobs;
         this.applications = applications;
         this.escrow = escrow;
+        this.contracts = contracts;
         this.clock = clock;
     }
 
@@ -96,6 +100,9 @@ public class MilestoneService {
         }
         if (m.getEscrowStatus() != EscrowStatus.UNFUNDED) {
             throw new ApiException(HttpStatus.CONFLICT, "這個里程碑已經存入託管");
+        }
+        if (contracts.isPending(m.getJob())) {
+            throw new ApiException(HttpStatus.CONFLICT, "雙方簽署合約後才能存入託管");
         }
         escrow.fund(m);
         return MilestoneResponse.from(m, today());
@@ -202,7 +209,7 @@ public class MilestoneService {
         return new JobMilestonesResponse(job.getId(), job.getTitle(), job.getStatus(),
                 new Party(job.getClient().getId(), job.getClient().getDisplayName()),
                 freelancer == null ? null : new Party(freelancer.getId(), freelancer.getDisplayName()),
-                role, total, approved, list);
+                role, total, approved, contracts.isPending(job), list);
     }
 
     private User freelancerOf(Job job) {
