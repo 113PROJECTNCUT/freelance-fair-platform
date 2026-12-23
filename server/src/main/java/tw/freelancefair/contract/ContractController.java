@@ -25,8 +25,9 @@ public class ContractController {
 
     @PostMapping("/jobs/{jobId}/contract")
     @ResponseStatus(HttpStatus.CREATED)
-    public ContractResponse create(@AuthenticationPrincipal Long userId, @PathVariable Long jobId) {
-        return service.create(userId, jobId);
+    public ContractResponse create(@AuthenticationPrincipal Long userId, @PathVariable Long jobId,
+                                   @Valid @RequestBody(required = false) CreateContractRequest req) {
+        return service.create(userId, jobId, req == null ? null : req.signDays());
     }
 
     @PostMapping("/contracts/{id}/sign")

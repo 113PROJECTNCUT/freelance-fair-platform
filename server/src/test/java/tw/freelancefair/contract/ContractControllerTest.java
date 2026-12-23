@@ -9,6 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tw.freelancefair.common.TimeConfig;
 
-/** 對應 openspec/changes/add-contract-signing/specs/ 的 contract-signing 與 escrow */
+/** 對應 openspec/changes/ 的 add-contract-signing（contract-signing、escrow）與 add-contract-signing-deadline */
 @SpringBootTest
 @AutoConfigureMockMvc
 class ContractControllerTest {
@@ -362,5 +365,115 @@ class ContractControllerTest {
         postJson("/api/me/wallet/topup", client, Map.of("amount", 50000)).andExpect(status().isOk());
         assertThat(todos(client)).isEmpty();
         fund(milestone()).andExpect(status().isOk());
+    }
+
+    // ── add-contract-signing-deadline ──
+
+    private ResultActions createWithDays(int days) throws Exception {
+        return postJson("/api/jobs/" + jobId + "/contract", client, Map.of("signDays", days));
+    }
+
+    private static Duration period(JsonNode contract) {
+        return Duration.between(Instant.parse(contract.get("createdAt").asText()), Instant.parse(contract.get("signDeadline").asText()));
+    }
+
+    /** 把簽署期限改到 1 分鐘前（模擬時間經過） */
+    private void expire(long id) {
+        jdbc.update("update contracts set sign_deadline = ? where id = ?", Timestamp.from(Instant.now().minusSeconds(60)), id);
+    }
+
+    @Test
+    void 不填期限為7天() throws Exception {
+        accept();
+        assertThat(period(body(create(client)))).isEqualTo(Duration.ofDays(7));
+    }
+
+    @Test
+    void 自訂期限_上下限都可以() throws Exception {
+        accept();
+        for (int days : List.of(3, 1, 14)) {
+            JsonNode c = body(createWithDays(days));
+            assertThat(period(c)).isEqualTo(Duration.ofDays(days));
+            expire(c.get("id").asLong()); // 逾期後才能再送簽下一份
+        }
+    }
+
+    @Test
+    void 期限超出範圍_400且沒有產生合約() throws Exception {
+        accept();
+        for (int days : List.of(0, 15)) {
+            createWithDays(days).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("signDays"));
+        }
+        view(client).andExpect(jsonPath("$.contract").isEmpty());
+    }
+
+    @Test
+    void 一方簽署後逾期_不能再簽也不能託管() throws Exception {
+        long id = created();
+        postJson("/api/me/wallet/topup", client, Map.of("amount", 50000)).andExpect(status().isOk());
+        long m = milestone();
+        sign(freelancer, id, "CARD").andExpect(status().isOk());
+        expire(id);
+        sign(client, id, "CARD").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("合約已超過簽署期限，需要由發案方重新送簽"));
+        view(client).andExpect(jsonPath("$.contract.status").value("EXPIRED"))
+                .andExpect(jsonPath("$.contract.signatures.length()").value(1));
+        fund(m).andExpect(status().isConflict());
+    }
+
+    @Test
+    void 期限內簽完_之後過期仍有效() throws Exception {
+        long id = signedByBoth();
+        expire(id);
+        view(client).andExpect(jsonPath("$.contract.status").value("SIGNED"));
+        assertThat(verify(id).get("valid").asBoolean()).isTrue();
+        assertThat(todos(client)).isEmpty();
+        create(client).andExpect(status().isConflict());
+        postJson("/api/me/wallet/topup", client, Map.of("amount", 50000)).andExpect(status().isOk());
+        fund(milestone()).andExpect(status().isOk());
+    }
+
+    @Test
+    void 既有合約沒有期限_仍可簽署() throws Exception {
+        long id = created();
+        jdbc.update("update contracts set sign_deadline = null where id = ?", id);
+        view(client).andExpect(jsonPath("$.contract.status").value("PENDING_SIGNATURE"));
+        assertThat(todos(client).at("/0/kind").asText()).isEqualTo("TO_SIGN");
+        sign(client, id, "CARD").andExpect(status().isOk());
+        sign(freelancer, id, "CARD").andExpect(jsonPath("$.status").value("SIGNED"));
+    }
+
+    @Test
+    void 逾期後重新送簽_雙方要重簽且舊合約保留() throws Exception {
+        long old = created();
+        sign(freelancer, old, "CARD").andExpect(status().isOk());
+        assertThat(todos(client).at("/0/signDeadline").asText()).isNotEmpty();
+        create(client).andExpect(status().isConflict()); // 尚未逾期
+        expire(old);
+        assertThat(todos(client)).hasSize(1);
+        assertThat(todos(client).at("/0/kind").asText()).isEqualTo("TO_SEND");
+        assertThat(todos(freelancer)).isEmpty();
+
+        JsonNode next = body(createWithDays(3).andExpect(status().isCreated()));
+        long id = next.get("id").asLong();
+        assertThat(id).isNotEqualTo(old);
+        assertThat(next.get("status").asText()).isEqualTo("PENDING_SIGNATURE");
+        assertThat(next.get("signatures")).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from contract_signatures where contract_id = ?", Long.class, old)).isEqualTo(1);
+        assertThat(todos(freelancer).at("/0/kind").asText()).isEqualTo("TO_SIGN");
+
+        sign(client, id, "CARD").andExpect(status().isOk());
+        sign(freelancer, id, "MOBILE").andExpect(status().isOk());
+        view(client).andExpect(jsonPath("$.contract.id").value(id)).andExpect(jsonPath("$.contract.status").value("SIGNED"));
+        assertThat(todos(client)).isEmpty();
+    }
+
+    @Test
+    void 接案者逾期待簽時沒有待辦() throws Exception {
+        long id = created();
+        assertThat(todos(freelancer)).hasSize(1);
+        expire(id);
+        assertThat(todos(freelancer)).isEmpty();
+        assertThat(todos(client)).hasSize(1);
     }
 }

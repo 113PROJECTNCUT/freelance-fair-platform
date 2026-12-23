@@ -49,6 +49,10 @@ public class Contract {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** 簽署期限；NULL 為期限功能上線前送簽的合約，視為沒有期限（openspec: add-contract-signing-deadline） */
+    @Column(name = "sign_deadline", updatable = false)
+    private Instant signDeadline;
+
     /** 雙方都簽完、合約生效的時間 */
     @Column(name = "signed_at")
     private Instant signedAt;
@@ -60,13 +64,15 @@ public class Contract {
     protected Contract() {
     }
 
-    public Contract(Job job, User client, User freelancer, String content, String contentHash, Instant createdAt) {
+    public Contract(Job job, User client, User freelancer, String content, String contentHash, Instant createdAt,
+                    Instant signDeadline) {
         this.job = job;
         this.client = client;
         this.freelancer = freelancer;
         this.content = content;
         this.contentHash = contentHash;
         this.createdAt = createdAt;
+        this.signDeadline = signDeadline;
     }
 
     /** 加入一方的簽章；雙方都簽完就生效 */
@@ -76,6 +82,12 @@ public class Contract {
             this.status = ContractStatus.SIGNED;
             this.signedAt = signature.getSignedAt();
         }
+    }
+
+    /** 現在的狀態；待簽署且已過期限就是逾期，已簽完的合約不受期限影響 */
+    public ContractStatus statusAt(Instant now) {
+        boolean expired = status == ContractStatus.PENDING_SIGNATURE && signDeadline != null && !now.isBefore(signDeadline);
+        return expired ? ContractStatus.EXPIRED : status;
     }
 
     public Optional<ContractSignature> signatureOf(Side role) {
@@ -95,7 +107,7 @@ public class Contract {
     public User getFreelancer() { return freelancer; }
     public String getContent() { return content; }
     public String getContentHash() { return contentHash; }
-    public ContractStatus getStatus() { return status; }
+    public Instant getSignDeadline() { return signDeadline; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getSignedAt() { return signedAt; }
     public List<ContractSignature> getSignatures() { return signatures; }

@@ -1,12 +1,31 @@
-// 合約簽署的檢查與顯示文字（openspec: add-contract-signing）
+// 合約簽署的檢查與顯示文字（openspec: add-contract-signing、add-contract-signing-deadline）
 
-export const CONTRACT_STATUS_LABEL = { PENDING_SIGNATURE: '待簽署', SIGNED: '已生效' }
+export const CONTRACT_STATUS_LABEL = { PENDING_SIGNATURE: '待簽署', SIGNED: '已生效', EXPIRED: '已逾期' }
 export const SIGN_METHOD_LABEL = { CARD: '實體卡', MOBILE: '手機掃碼' }
 export const SIDES = [['CLIENT', '甲方（發案方）'], ['FREELANCER', '乙方（接案者）']]
 export const SIDE_LABEL = Object.fromEntries(SIDES)
 /** 合約待辦有變動時發出的事件，頁首鈴鐺收到後重新取得數量 */
 export const TODOS_CHANGED = 'ff:todos-changed'
 const NAME_MAX = 30
+
+/** 簽署期限（天） */
+export const SIGN_DAYS = { min: 1, max: 14, default: 7 }
+
+/** 簽署期限的檢查；回傳錯誤訊息或空字串 */
+export function signDaysError(value) {
+  const n = Number(value)
+  return value !== '' && Number.isInteger(n) && n >= SIGN_DAYS.min && n <= SIGN_DAYS.max
+    ? '' : `簽署期限需 ${SIGN_DAYS.min}–${SIGN_DAYS.max} 天`
+}
+
+/** 距簽署期限的剩餘時間，例如「剩 2 天 5 小時」 */
+export function remainingText(deadline, now = Date.now()) {
+  const hours = Math.floor((new Date(deadline) - now) / 36e5)
+  if (new Date(deadline) <= now) return '已逾期'
+  if (hours < 1) return '剩不到 1 小時'
+  const days = Math.floor(hours / 24)
+  return `剩${days ? ` ${days} 天` : ''}${hours % 24 ? ` ${hours % 24} 小時` : ''}`
+}
 
 /** 姓名與身分證末四碼的檢查（與後端一致） */
 export function validateSigner({ signerName, idLast4 }) {
@@ -51,5 +70,10 @@ export function stampTime(iso) {
 export function contractTodoText(t) {
   return t.kind === 'TO_SEND'
     ? { badge: '待送簽', action: '請產生合約並送簽，雙方簽完才能存入託管' }
-    : { badge: '待簽署', action: '合約等你簽署，雙方簽完才會生效' }
+    : {
+        badge: '待簽署',
+        action: t.signDeadline
+          ? `請在 ${stampTime(t.signDeadline)} 前簽署（${remainingText(t.signDeadline)}），逾期合約失效`
+          : '合約等你簽署，雙方簽完才會生效',
+      }
 }

@@ -22,9 +22,12 @@ import tw.freelancefair.job.JobStatus;
 import tw.freelancefair.review.Side;
 import tw.freelancefair.user.User;
 
-/** 合約產生、簽署與驗章（openspec: add-contract-signing） */
+/** 合約產生、簽署與驗章（openspec: add-contract-signing、add-contract-signing-deadline） */
 @Service
 public class ContractService {
+
+    /** 沒有指定時的簽署期限（天） */
+    static final int DEFAULT_SIGN_DAYS = 7;
 
     private final ContractRepository contracts;
     private final JobRepository jobs;
@@ -46,12 +49,14 @@ public class ContractService {
         Job job = jobs.findById(jobId).orElseThrow(ContractService::jobNotFound);
         Side role = roleOf(job, userId);
         if (role == null) throw forbidden();
-        ContractResponse contract = contracts.findFirstByJobIdOrderByIdDesc(jobId).map(ContractResponse::from).orElse(null);
+        ContractResponse contract = contracts.findFirstByJobIdOrderByIdDesc(jobId)
+                .map(c -> ContractResponse.from(c, Instant.now(clock))).orElse(null);
         return new JobContractResponse(jobId, job.isContractRequired(), role, contract);
     }
 
+    /** 第一次送簽，或合約逾期後重新送簽；重新送簽會新增一份，舊合約保留 */
     @Transactional
-    public ContractResponse create(Long userId, Long jobId) {
+    public ContractResponse create(Long userId, Long jobId, Integer signDays) {
         // 鎖住案件，避免連按兩次產生兩份合約
         Job job = jobs.findForUpdate(jobId).orElseThrow(ContractService::jobNotFound);
         if (!Objects.equals(job.getClient().getId(), userId)) {
@@ -60,14 +65,16 @@ public class ContractService {
         if (job.getStatus() != JobStatus.IN_PROGRESS) {
             throw new ApiException(HttpStatus.CONFLICT, "選定接案者後、結案前才能產生合約");
         }
-        if (contracts.findFirstByJobIdOrderByIdDesc(jobId).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "這個案件已經有合約");
+        Instant now = Instant.now(clock);
+        if (contracts.findFirstByJobIdOrderByIdDesc(jobId).filter(c -> c.statusAt(now) != ContractStatus.EXPIRED).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "這個案件已經有待簽署或已生效的合約");
         }
         JobApplication accepted = applications.findFirstByJobIdAndStatus(jobId, ApplicationStatus.ACCEPTED)
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "這個案件還沒有選定接案者"));
         String content = ContractTemplate.render(job, accepted, LocalDate.now(clock));
+        Instant deadline = now.plus(signDays == null ? DEFAULT_SIGN_DAYS : signDays, ChronoUnit.DAYS);
         return ContractResponse.from(contracts.save(new Contract(job, job.getClient(), accepted.getApplicant(), content,
-                DigitalSignatureService.sha256(content), Instant.now(clock))));
+                DigitalSignatureService.sha256(content), now, deadline)), now);
     }
 
     @Transactional
@@ -78,15 +85,19 @@ public class ContractService {
         if (contract.signatureOf(role).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "你已經簽署過這份合約");
         }
+        Instant now = Instant.now(clock);
+        if (contract.statusAt(now) == ContractStatus.EXPIRED) {
+            throw new ApiException(HttpStatus.CONFLICT, "合約已超過簽署期限，需要由發案方重新送簽");
+        }
         // 簽署時間截到秒，讀回時才不會因資料庫的小數位數不同而驗章失敗
         SignedFields fields = new SignedFields(contractId, role, req.signerName().strip(), req.idLast4(),
                 signer.newCertificateSerial(), SignMethod.valueOf(req.signMethod()),
-                Instant.now(clock).truncatedTo(ChronoUnit.SECONDS));
+                now.truncatedTo(ChronoUnit.SECONDS));
         DigitalSignatureService.Signed signed = signer.sign(DigitalSignatureService.sha256(contract.getContent()), fields);
         User me = role == Side.CLIENT ? contract.getClient() : contract.getFreelancer();
         contract.addSignature(new ContractSignature(contract, me, fields, signed.publicKey(), signed.signature()));
         contracts.flush();
-        return ContractResponse.from(contract);
+        return ContractResponse.from(contract, now);
     }
 
     /** 驗章一律由全文重新計算雜湊；candidate 有值時改用該文字（竄改示範），不寫入資料庫 */
@@ -102,7 +113,7 @@ public class ContractService {
                 .toList();
         boolean allValid = intact && results.stream().allMatch(SignatureResult::valid);
         // 合約標示已生效，卻少了某一方的簽章，也是被改過
-        boolean missing = contract.getStatus() == ContractStatus.SIGNED && results.size() < 2;
+        boolean missing = contract.statusAt(Instant.now(clock)) == ContractStatus.SIGNED && results.size() < 2;
         boolean valid = allValid && !missing && !results.isEmpty();
         String message;
         if (!allValid || missing) message = "驗章失敗：合約內容或簽章資料在簽署後被改動過";
@@ -114,12 +125,14 @@ public class ContractService {
 
     @Transactional(readOnly = true)
     public List<ContractTodoResponse> todos(Long userId) {
+        Instant now = Instant.now(clock);
         List<ContractTodoResponse> result = new ArrayList<>();
-        for (Job j : contracts.findJobsToSend(userId)) {
-            result.add(new ContractTodoResponse("TO_SEND", Side.CLIENT, j.getId(), j.getTitle(), null));
+        for (Job j : contracts.findJobsToSend(userId, now)) {
+            result.add(new ContractTodoResponse("TO_SEND", Side.CLIENT, j.getId(), j.getTitle(), null, null));
         }
-        for (Contract c : contracts.findToSign(userId)) {
-            result.add(new ContractTodoResponse("TO_SIGN", c.roleOf(userId), c.getJob().getId(), c.getJob().getTitle(), c.getId()));
+        for (Contract c : contracts.findToSign(userId, now)) {
+            result.add(new ContractTodoResponse("TO_SIGN", c.roleOf(userId), c.getJob().getId(), c.getJob().getTitle(), c.getId(),
+                    c.getSignDeadline()));
         }
         return result;
     }
@@ -128,7 +141,7 @@ public class ContractService {
     @Transactional(readOnly = true)
     public boolean isPending(Job job) {
         return job.isContractRequired() && contracts.findFirstByJobIdOrderByIdDesc(job.getId())
-                .map(c -> c.getStatus() != ContractStatus.SIGNED).orElse(true);
+                .map(c -> c.statusAt(Instant.now(clock)) != ContractStatus.SIGNED).orElse(true);
     }
 
     private Side roleOf(Job job, Long userId) {
