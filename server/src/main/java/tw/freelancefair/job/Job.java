@@ -68,6 +68,10 @@ public class Job {
     @Column(name = "cancel_reason", length = 200)
     private String cancelReason;
 
+    /** 簽完合約才能存入託管；NULL 為簽約功能上線前的舊案件，視為不需要（openspec: add-contract-signing） */
+    @Column(name = "contract_required")
+    private Boolean contractRequired;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -95,8 +99,9 @@ public class Job {
         this.createdAt = Instant.now();
     }
 
-    /** 選定接案者後改為進行中（openspec: add-job-application） */
+    /** 選定接案者後改為進行中，並需要雙方簽約（openspec: add-job-application、add-contract-signing） */
     public void startWork() {
+        this.contractRequired = true;
         this.status = JobStatus.IN_PROGRESS;
     }
 
@@ -125,6 +130,7 @@ public class Job {
     public boolean isPortfolioAllowed() { return portfolioAllowed; }
     public List<String> getAcceptanceCriteria() { return acceptanceCriteria; }
     public JobStatus getStatus() { return status; }
+    public boolean isContractRequired() { return Boolean.TRUE.equals(contractRequired); }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getCancelledAt() { return cancelledAt; }
     public String getCancelReason() { return cancelReason; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { milestonesApi, walletApi } from './api/client.js'
+import { contractsApi, milestonesApi, walletApi } from './api/client.js'
+import { TODOS_CHANGED } from './data/contracts.js'
 import { ntd } from './data/wallet.js'
 import Home from './pages/Home.jsx'
 import Review from './pages/Review.jsx'
@@ -30,21 +31,28 @@ const NAV = [
 ]
 
 /**
- * 頁首的里程碑待辦；登入後一律顯示，只計算目前檢視模式的待辦；換頁時重新取得，切換模式時直接重新過濾
- * （openspec: add-milestones、update-member-center-modes）
+ * 頁首的里程碑與合約待辦；登入後一律顯示，只計算目前檢視模式的待辦；換頁時重新取得，切換模式時直接重新過濾
+ * （openspec: add-milestones、update-member-center-modes、add-contract-signing）
  */
 function ReminderBell({ userId, mode }) {
   const { pathname } = useLocation()
   const [todos, setTodos] = useState([])
+  const [contractTodos, setContractTodos] = useState([])
   useEffect(() => {
     let alive = true
     milestonesApi.todos().then((r) => alive && setTodos(r)).catch(() => {})
-    return () => { alive = false }
+    const loadContracts = () => contractsApi.todos().then((r) => alive && setContractTodos(r)).catch(() => {})
+    loadContracts()
+    window.addEventListener(TODOS_CHANGED, loadContracts)
+    return () => {
+      alive = false
+      window.removeEventListener(TODOS_CHANGED, loadContracts)
+    }
   }, [pathname, userId])
-  const count = todosFor(todos, mode).length
-  const title = count ? `${MODE_LABEL[mode]}有 ${count} 個里程碑待辦` : `${MODE_LABEL[mode]}目前沒有里程碑待辦`
+  const count = todosFor(todos, mode).length + todosFor(contractTodos, mode).length
+  const title = count ? `${MODE_LABEL[mode]}有 ${count} 個待辦` : `${MODE_LABEL[mode]}目前沒有待辦`
   return (
-    <NavLink to="/account" className={`bell${count ? ' has' : ''}`} title={title} aria-label={`里程碑待辦：${title}`}>
+    <NavLink to="/account" className={`bell${count ? ' has' : ''}`} title={title} aria-label={`待辦：${title}`}>
       🔔{count > 0 && <span className="bell-count">{count}</span>}
     </NavLink>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { applicationsApi, jobsApi, milestonesApi, profileApi } from '../api/client.js'
+import { applicationsApi, contractsApi, jobsApi, milestonesApi, profileApi } from '../api/client.js'
 import { ROLE_LABEL, useAuth } from '../auth/AuthContext.jsx'
 import { useViewMode } from '../auth/ViewModeContext.jsx'
 import { MODES, MODE_LABEL } from '../data/memberCenter.js'
@@ -16,6 +16,7 @@ export default function Account() {
   const [myApps, setMyApps] = useState(null)
   const [invites, setInvites] = useState(null)
   const [todos, setTodos] = useState(null)
+  const [contractTodos, setContractTodos] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export default function Account() {
     applicationsApi.mine().then(setMyApps).catch(() => setMyApps([]))
     applicationsApi.myInvitations().then(setInvites).catch(() => setInvites([]))
     milestonesApi.todos().then(setTodos).catch(() => setTodos([]))
+    contractsApi.todos().then(setContractTodos).catch(() => setContractTodos([]))
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <p className="muted">載入中…</p>
@@ -47,9 +49,10 @@ export default function Account() {
       </div>
       {error && <p className="form-error">{error}</p>}
       {mode === 'CLIENT'
-        ? <ClientView profile={profile} setProfile={setProfile} jobs={myJobs} todos={todos}
+        ? <ClientView profile={profile} setProfile={setProfile} jobs={myJobs} todos={todos} contractTodos={contractTodos}
             onJobChanged={(updated) => setMyJobs((list) => list.map((j) => (j.id === updated.id ? updated : j)))} />
-        : <FreelancerView profile={profile} setProfile={setProfile} apps={myApps} invites={invites} todos={todos} />}
+        : <FreelancerView profile={profile} setProfile={setProfile} apps={myApps} invites={invites} todos={todos}
+            contractTodos={contractTodos} />}
     </div>
   )
 }

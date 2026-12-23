@@ -5,13 +5,15 @@ import { formatBudget } from '../../data/jobs.js'
 import { JOB_FILTERS, clientSummary, filterByStatus, todosFor } from '../../data/memberCenter.js'
 import CancelJobDialog from '../job/CancelJobDialog.jsx'
 import { DisplayNameForm } from './ProfileForms.jsx'
-import { StatusFilter, SummaryCards, TodoList } from './Shared.jsx'
+import { ContractTodoList, StatusFilter, SummaryCards, TodoList } from './Shared.jsx'
 
 /** 會員中心：發案方模式（openspec: update-member-center-modes） */
-export default function ClientView({ profile, setProfile, jobs, todos, onJobChanged }) {
+export default function ClientView({ profile, setProfile, jobs, todos, contractTodos, onJobChanged }) {
   const [jobFilter, setJobFilter] = useState('ALL')
   const [cancelling, setCancelling] = useState(null)
   const mine = todos && todosFor(todos, 'CLIENT')
+  const toSign = todosFor(contractTodos, 'CLIENT')
+  const count = (mine?.length ?? 0) + toSign.length
   const s = clientSummary(jobs, todos)
   const shownJobs = filterByStatus(jobs, jobFilter)
 
@@ -23,8 +25,9 @@ export default function ClientView({ profile, setProfile, jobs, todos, onJobChan
         { label: '待驗收', value: todos && s.awaitingApproval, target: 'cl-todos', warn: true },
         { label: '待存入託管', value: todos && s.unfunded, target: 'cl-todos', warn: true },
       ]} />
-      <section id="cl-todos" className={`card todo-card${mine?.length ? '' : ' quiet'}`}>
-        <h3>🔔 發案待辦{mine?.length ? `（${mine.length}）` : ''}</h3>
+      <section id="cl-todos" className={`card todo-card${count ? '' : ' quiet'}`}>
+        <h3>🔔 發案待辦{count ? `（${count}）` : ''}</h3>
+        <ContractTodoList items={toSign} />
         <TodoList items={mine} emptyText="目前沒有待驗收、待託管或快到期的里程碑。" />
       </section>
       <div className="grid two">

@@ -36,6 +36,7 @@
 | C3 | 可瀏覽接案者資料並邀請或選擇接案者 | ✅ | `/freelancers`、`POST /api/jobs/{id}/invitations`、`…/applications/{id}/accept` |
 | C4 | 可上傳合約草案申請 AI 審查，標出對發案方不公平的條款 | ✅（規則式，LLM 未接） | 以發案方立場審查，標出「對你不利」 |
 | C5 | 可依里程碑將款項先存入平台託管 | ✅ | `POST /api/milestones/{id}/fund`，案件頁里程碑「存入託管」（虛擬錢包模擬）；未託管的里程碑列入發案方待辦 `GET /api/me/todos` |
+| C5-1 | 雙方簽署合約後才能託管（新增需求） | ✅（憑證為模擬） | `POST /api/jobs/{id}/contract`、`POST /api/contracts/{id}/sign`、`…/verify`，案件頁「合約簽署」（見 `add-contract-signing`） |
 | C6 | 可於驗收期內驗收，通過放款、未通過要求修改 | ✅ | `…/approve`、`…/reject`；驗收通過撥款；交付後超過驗收期（預設 7 天，可設 3–14 天）未驗收自動驗收撥款；待驗收與驗收期限列入發案方待辦 |
 | C7 | 可對接案者評價，並於逾期交付時依約處理 | ⬜ | |
 

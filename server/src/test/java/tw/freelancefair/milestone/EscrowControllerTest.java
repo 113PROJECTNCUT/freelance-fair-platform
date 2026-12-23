@@ -53,9 +53,20 @@ class EscrowControllerTest {
         long appId = apply(freelancer, jobId);
         mvc.perform(auth(post("/api/jobs/" + jobId + "/applications/" + appId + "/accept"), client))
                 .andExpect(status().isOk());
+        signContract();
     }
 
     // ── 工具 ──
+
+    /** 雙方簽完合約才能存入託管（openspec: add-contract-signing） */
+    private void signContract() throws Exception {
+        String res = mvc.perform(auth(post("/api/jobs/" + jobId + "/contract"), client)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String url = "/api/contracts/" + json.readTree(res).get("id").asLong() + "/sign";
+        for (Member who : List.of(client, freelancer)) {
+            postJson(url, who, Map.of("signerName", "王小明", "idLast4", "1234", "signMethod", "CARD")).andExpect(status().isOk());
+        }
+    }
 
     private Member signUp(String name) throws Exception {
         String email = "e" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";

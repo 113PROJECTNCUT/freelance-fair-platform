@@ -72,7 +72,7 @@ function AddForm({ jobId, onAdded }) {
 }
 
 /** 一個里程碑的操作：接案者交付；發案方驗收／退回／刪除 */
-function Actions({ m, role, onDone }) {
+function Actions({ m, role, contractPending, onDone }) {
   const [mode, setMode] = useState(null) // 'submit' | 'reject'
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -118,7 +118,8 @@ function Actions({ m, role, onDone }) {
   return (
     <div className="ms-actions">
       {canFund && (
-        <button className="btn primary small" disabled={busy} title={`從你的錢包扣 ${ntd(m.amount)}，驗收通過後才撥給接案者`}
+        <button className="btn primary small" disabled={busy || contractPending}
+          title={contractPending ? '雙方簽完合約後才能存入託管' : `從你的錢包扣 ${ntd(m.amount)}，驗收通過後才撥給接案者`}
           onClick={() => run(() => milestonesApi.fund(m.id))}>存入託管</button>
       )}
       {role === 'FREELANCER' && waiting && !held && <span className="muted small">等發案方存入託管後才能交付</span>}
@@ -148,14 +149,14 @@ function EscrowCell({ m }) {
 }
 
 /** 案件詳情頁的里程碑區塊；只有發案方與被選定的接案者看得到（openspec: add-milestones） */
-export default function MilestoneSection({ jobId, onChanged }) {
+export default function MilestoneSection({ jobId, contractVersion, onChanged }) {
   const [data, setData] = useState(undefined) // undefined＝載入中，null＝沒有權限
   const [error, setError] = useState('')
 
   const load = () => milestonesApi.list(jobId)
     .then(setData)
     .catch((e) => (e.status === 403 ? setData(null) : setError(e.message)))
-  useEffect(() => { load() }, [jobId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [jobId, contractVersion]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const refresh = () => { load(); onChanged?.() }
 
@@ -163,7 +164,7 @@ export default function MilestoneSection({ jobId, onChanged }) {
   if (error) return <section className="card apply-card"><p className="form-error">{error}</p></section>
   if (!data) return null
 
-  const { myRole, milestones, totalAmount, approvedAmount, client, freelancer, jobStatus } = data
+  const { myRole, milestones, totalAmount, approvedAmount, client, freelancer, jobStatus, contractPending } = data
   return (
     <section className="card apply-card">
       <h3>里程碑</h3>
@@ -171,6 +172,7 @@ export default function MilestoneSection({ jobId, onChanged }) {
         發案方：{client.displayName}　接案者：{freelancer?.displayName ?? '—'}　你是<b>{myRole === 'CLIENT' ? '發案方' : '接案者'}</b>
         {jobStatus === 'CLOSED' && <span className="ok-text">　✓ 全部驗收完成，案件已結案</span>}
       </p>
+      {contractPending && <p className="contract-pending">雙方簽完合約後才能存入託管{myRole === 'CLIENT' ? '；現在可以先規劃各期里程碑' : ''}。</p>}
       {milestones.length === 0 ? (
         <p className="muted">{myRole === 'CLIENT' ? '還沒有里程碑，請在下方新增各期的交付項目與到期日。' : '發案方還沒有設定里程碑。'}</p>
       ) : (
@@ -198,7 +200,7 @@ export default function MilestoneSection({ jobId, onChanged }) {
                   )}
                 </td>
                 <td><EscrowCell m={m} /></td>
-                <td><Actions m={m} role={myRole} onDone={refresh} /></td>
+                <td><Actions m={m} role={myRole} contractPending={contractPending} onDone={refresh} /></td>
               </tr>
             ))}
           </tbody>
