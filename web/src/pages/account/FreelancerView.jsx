@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import { APPLICATION_STATUS_LABEL, JOB_STATUS_LABEL } from '../../data/applications.js'
 import { APPLICATION_FILTERS, filterByStatus, freelancerSummary, todosFor } from '../../data/memberCenter.js'
 import { Portfolio, ProfileForm } from './ProfileForms.jsx'
-import { StatusFilter, SummaryCards, TodoList } from './Shared.jsx'
+import { ContractTodoList, StatusFilter, SummaryCards, TodoList } from './Shared.jsx'
 
 /** 會員中心：接案者模式（openspec: update-member-center-modes） */
-export default function FreelancerView({ profile, setProfile, apps, invites, todos }) {
+export default function FreelancerView({ profile, setProfile, apps, invites, todos, contractTodos }) {
   const [appFilter, setAppFilter] = useState('ALL')
   const mine = todos && todosFor(todos, 'FREELANCER')
+  const toSign = todosFor(contractTodos, 'FREELANCER')
+  const count = (mine?.length ?? 0) + toSign.length
   const s = freelancerSummary(apps, invites, todos)
   const shownApps = filterByStatus(apps, appFilter)
 
@@ -19,8 +21,9 @@ export default function FreelancerView({ profile, setProfile, apps, invites, tod
         { label: '未回覆的邀請', value: invites && s.unansweredInvites, target: 'fl-invites' },
         { label: '待交付的里程碑', value: todos && s.toDeliver, target: 'fl-todos', warn: true },
       ]} />
-      <section id="fl-todos" className={`card todo-card${mine?.length ? '' : ' quiet'}`}>
-        <h3>🔔 我負責的里程碑{mine?.length ? `（${mine.length}）` : ''}</h3>
+      <section id="fl-todos" className={`card todo-card${count ? '' : ' quiet'}`}>
+        <h3>🔔 接案待辦{count ? `（${count}）` : ''}</h3>
+        <ContractTodoList items={toSign} />
         <TodoList items={mine} emptyText="目前沒有 3 天內到期或逾期、需要你交付的里程碑。" />
       </section>
       {!profile ? <p className="muted">載入中…</p> : (

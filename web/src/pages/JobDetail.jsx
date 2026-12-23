@@ -5,6 +5,7 @@ import { useBackendStatus } from '../auth/BackendNotice.jsx'
 import { JOB_STATUS_LABEL } from '../data/applications.js'
 import { CATEGORY_LABEL, IP_LABEL, SAMPLE_JOBS, formatBudget } from '../data/jobs.js'
 import ApplySection from './job/ApplySection.jsx'
+import ContractSection from './job/ContractSection.jsx'
 import MilestoneSection from './job/MilestoneSection.jsx'
 import CancelJobDialog from './job/CancelJobDialog.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -16,6 +17,7 @@ export default function JobDetail() {
   const [job, setJob] = useState(null)
   const [error, setError] = useState('')
   const [cancelling, setCancelling] = useState(false)
+  const [contractVersion, setContractVersion] = useState(0) // 合約有變動時，重新載入里程碑的託管限制
 
   const isDemo = backend === 'down' || String(id).startsWith('demo-')
   const isOwner = Boolean(user && job?.client?.id === user.id)
@@ -84,8 +86,11 @@ export default function JobDetail() {
           <Link to={isDemo ? "/review" : `/review?jobId=${job.id}`} className="btn ghost">合約健檢 →</Link>
         </section>
       </div>
+      {!isDemo && user && (job.status === 'IN_PROGRESS' || job.status === 'CLOSED') && (
+        <ContractSection job={job} onChanged={() => setContractVersion((v) => v + 1)} />
+      )}
       {/* 里程碑只在進行中與已結案顯示（已取消的案件沒有里程碑） */}
-      {!isDemo && user && (job.status === 'IN_PROGRESS' || job.status === 'CLOSED') && <MilestoneSection jobId={job.id} onChanged={reloadJob} />}
+      {!isDemo && user && (job.status === 'IN_PROGRESS' || job.status === 'CLOSED') && <MilestoneSection jobId={job.id} contractVersion={contractVersion} onChanged={reloadJob} />}
       <ApplySection job={job} demo={isDemo} onChanged={reloadJob} />
       {cancelling && (
         <CancelJobDialog job={job} onClose={() => setCancelling(false)}

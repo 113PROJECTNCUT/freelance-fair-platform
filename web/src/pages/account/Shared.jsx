@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { contractTodoText } from '../../data/contracts.js'
 import { countByStatus, todoText } from '../../data/memberCenter.js'
 
 // 會員中心兩種模式共用的元件（openspec: update-member-center-modes）
@@ -33,6 +34,27 @@ export function StatusFilter({ options, list, value, onChange, label }) {
         </button>
       ))}
     </div>
+  )
+}
+
+/** 待送簽與待簽署的合約；沒有時不顯示（openspec: add-contract-signing） */
+export function ContractTodoList({ items }) {
+  if (!items.length) return null
+  return (
+    <ul className="reminder-list">
+      {items.map((t) => {
+        const { badge, action } = contractTodoText(t)
+        return (
+          <li key={`${t.kind}-${t.jobId}`}>
+            <span className={`due-badge ${t.kind.toLowerCase()}`}>{badge}</span>
+            <div>
+              <Link to={`/jobs/${t.jobId}`}><b>{t.jobTitle}</b></Link>
+              <div className="small">{action}</div>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

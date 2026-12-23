@@ -133,3 +133,13 @@ export const walletApi = {
   get: () => api('/api/me/wallet'),
   topup: (amount) => api('/api/me/wallet/topup', { method: 'POST', body: { amount } }),
 }
+
+/** 合約簽署與驗章（openspec: add-contract-signing） */
+export const contractsApi = {
+  ofJob: (jobId) => api(`/api/jobs/${encodeURIComponent(jobId)}/contract`),
+  create: (jobId) => api(`/api/jobs/${encodeURIComponent(jobId)}/contract`, { method: 'POST' }),
+  sign: (id, body) => api(`/api/contracts/${encodeURIComponent(id)}/sign`, { method: 'POST', body }),
+  /** content 有值時以該文字驗章（竄改示範），不會改變已保存的合約 */
+  verify: (id, content) => api(`/api/contracts/${encodeURIComponent(id)}/verify`, { method: 'POST', body: { content } }),
+  todos: () => api('/api/me/contract-todos'),
+}

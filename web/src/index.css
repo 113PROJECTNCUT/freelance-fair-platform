@@ -386,3 +386,43 @@ label.check input { width: auto; margin: 0; }
 .job-actions { display: flex; gap: 10px; align-items: center; margin: -8px 0 18px; }
 .my-jobs-list .job-row-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .error-text { color: var(--red); font-weight: 600; }
+
+/* 合約簽署（openspec: add-contract-signing） */
+.sim-tag { display: inline-block; font-size: 11.5px; font-weight: 700; background: #fef5e7; border: 1px solid #f5cba7; color: #9c640c; border-radius: 6px; padding: 0 7px; vertical-align: middle; }
+.contract-text { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 16px 18px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; font-size: 14.5px; }
+.contract-text:focus-visible { outline: 2px solid #bcdcf5; }
+.stamps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.stamp { position: relative; display: grid; gap: 2px; border: 2px solid var(--red); border-radius: 10px; padding: 12px 14px; color: #b03a2e; overflow-wrap: anywhere; }
+.stamp .sim-tag { position: absolute; top: 10px; right: 10px; }
+.stamp-name { font-size: 22px; font-weight: 800; letter-spacing: 2px; }
+.stamp.empty-stamp { border: 2px dashed var(--line); color: var(--grey); align-content: center; }
+.verify-result { border-radius: 10px; padding: 12px 14px; margin-top: 12px; border: 1px solid; }
+.verify-result.ok { background: #eafaf1; border-color: #a9dfbf; }
+.verify-result.bad { background: #fdf3f2; border-color: #f5b7b1; }
+.verify-result.ok > b { color: #1e8449; }
+.verify-result.bad > b { color: #b03a2e; }
+.verify-result ul { margin: 6px 0; padding-left: 20px; }
+.verify-result .hash { margin: 0; overflow-wrap: anywhere; }
+.tamper-demo { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.tamper-demo summary { cursor: pointer; font-weight: 600; }
+.sign-steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; margin: 0 0 14px; font-size: 12.5px; }
+.sign-steps li { border-top: 4px solid var(--line); padding-top: 5px; color: var(--grey); }
+.sign-steps li.now { border-color: var(--blue); color: var(--dblue); font-weight: 700; }
+.sign-steps li.done { border-color: var(--green); color: #1e8449; }
+.sign-methods { border: 0; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sign-methods legend { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.sign-methods label { display: flex; gap: 10px; align-items: flex-start; margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.sign-methods label.picked { border-color: var(--blue); background: #f2f8fd; }
+.sign-methods input { width: auto; margin: 5px 0 0; }
+.sign-methods small { display: block; font-weight: 400; }
+.sign-wait { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 34px 0; }
+.spinner { width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+.sim-warning { background: #fef5e7; border-radius: 8px; padding: 8px 12px; font-size: 13.5px; margin: 0; }
+.sign-qr { text-align: center; }
+.fake-qr { width: 180px; height: 180px; fill: var(--ink); }
+.sign-back { margin-top: 14px; }
+.due-badge.to_send, .due-badge.to_sign { background: #fef5e7; color: #9c640c; }
+.contract-pending { background: #fef5e7; border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
+@media (max-width: 560px) { .stamps, .sign-methods { grid-template-columns: 1fr; } }
