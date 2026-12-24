@@ -1,0 +1,32 @@
+name: 建立展示資料
+
+# 手動執行：透過網站 API 建立展示帳號、案件、合約與里程碑（openspec: add-demo-seed）
+on:
+  workflow_dispatch:
+    inputs:
+      fresh:
+        description: 另外建立一組全新的展示案件（不勾＝只補齊缺少的）
+        type: boolean
+        default: false
+
+concurrency: seed-demo
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    env:
+      API: https://freelance-fair-platform.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: 喚醒後端
+        run: |
+          for i in $(seq 1 18); do
+            if curl -sf -m 20 "$API/api/health"; then exit 0; fi
+            sleep 10
+          done
+          echo "後端沒有回應"; exit 1
+      - name: 建立展示資料
+        env:
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          FRESH: ${{ inputs.fresh }}
+        run: python3 scripts/seed_demo.py

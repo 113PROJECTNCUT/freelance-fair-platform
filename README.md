@@ -109,11 +109,19 @@ openspec/changes/add-member-auth/  會員註冊／登入規格
 
 - 網站：<https://113projectncut.github.io/freelance-fair-platform/>
 - 後端：<https://freelance-fair-platform.onrender.com>（Render 免費方案，Docker 部署）
-- 資料庫：Aiven 免費 MySQL
+- 資料庫：Aiven for MySQL（原本的免費方案已於 2026-12-21 停止，改為付費方案；不用時要刪除服務才會停止計費）
 
 免費主機閒置 15 分鐘會休眠，第一次開啟要等約 1 分鐘，展示前先打開一次網站。
 Render 的環境變數：`SPRING_PROFILES_ACTIVE=mysql`、`DB_URL`、`DB_USER`、`DB_PASSWORD`、`JWT_SECRET`（規格與說明見 `openspec/changes/add-cloud-deployment/`）。
 GitHub Actions 的 **Cloud smoke test** 每天會實際呼叫雲端後端檢查一次，也可以在 Actions 頁面手動執行。
+
+### 一鍵建立展示資料
+
+1. 第一次使用：GitHub → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**，名稱 `DEMO_PASSWORD`，值為自訂密碼（至少 8 碼，含英文與數字）。
+2. **Actions** → **建立展示資料** → **Run workflow**。
+
+會建立發案方 `demo-client@example.com`、接案者 `demo-freelancer@example.com`（密碼都是 `DEMO_PASSWORD`）與三個案件：一個進行中（合約已簽署，四個里程碑分別為已撥款、待驗收、已託管、未託管）、一個有人應徵、一個還沒有人應徵。
+重複執行只會補齊缺少的資料；勾選 `fresh` 會另外建立一組全新的案件。腳本是 `scripts/seed_demo.py`，Server CI 每次都會實際跑一遍。
 
 ## 會員系統（Spring Boot 後端）
 
