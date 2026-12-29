@@ -8,7 +8,6 @@ function Stamp({ label, signature: s }) {
   if (!s) return <div className="stamp empty-stamp"><b>{label}</b><span>尚未簽署</span></div>
   return (
     <div className="stamp">
-      <span className="sim-tag">模擬</span>
       <b>{label}</b>
       <span className="stamp-name">{s.signerName}</span>
       <span className="small">{stampTime(s.signedAt)}</span>
@@ -140,7 +139,7 @@ export default function ContractSection({ job, onChanged }) {
   return (
     <section className="card apply-card" id="contract">
       <h3>
-        合約簽署 <span className="sim-tag">模擬憑證</span>
+        合約簽署{' '}
         {contract && <span className={`tag${contract.status === 'SIGNED' ? ' open' : expired ? ' rev' : ' sub'}`}>{CONTRACT_STATUS_LABEL[contract.status]}</span>}
       </h3>
 

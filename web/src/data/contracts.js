@@ -31,7 +31,7 @@ export function remainingText(deadline, now = Date.now()) {
 export function validateSigner({ signerName, idLast4 }) {
   const e = {}
   const name = signerName?.trim() ?? ''
-  if (!name) e.signerName = '請輸入真實姓名'
+  if (!name) e.signerName = '請輸入姓名'
   else if (name.length > NAME_MAX) e.signerName = `姓名最多 ${NAME_MAX} 字`
   if (!/^[0-9]{4}$/.test(idLast4 ?? '')) e.idLast4 = '身分證末四碼需為 4 位數字'
   return e

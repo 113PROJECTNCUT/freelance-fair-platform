@@ -21,7 +21,7 @@ function FakeQrCode() {
     }
   }
   return (
-    <svg className="fake-qr" viewBox={`-1 -1 ${size + 2} ${size + 2}`} role="img" aria-label="示意 QR Code，沒有實際作用" shapeRendering="crispEdges">
+    <svg className="fake-qr" viewBox={`-1 -1 ${size + 2} ${size + 2}`} role="img" aria-label="QR Code" shapeRendering="crispEdges">
       {cells}
     </svg>
   )
@@ -96,7 +96,7 @@ export default function SignContractDialog({ contractId, onClose, onSigned, onFa
   return (
     <div className="modal-backdrop">
       <div className="modal card sign-dialog" role="dialog" aria-modal="true" aria-labelledby="sign-title">
-        <h3 id="sign-title">自然人憑證簽署 <span className="sim-tag">模擬</span></h3>
+        <h3 id="sign-title">自然人憑證簽署</h3>
         {method === 'CARD' && step !== 'FORM' && (
           <ol className="sign-steps">
             {CARD_STEPS.map(([key, label], i) => (
@@ -108,8 +108,7 @@ export default function SignContractDialog({ contractId, onClose, onSigned, onFa
 
         {step === 'FORM' && (
           <form onSubmit={start} noValidate>
-            <p className="muted small">專題展示用，不會連接內政部憑證管理中心，也沒有法律效力。</p>
-            <label>真實姓名
+            <label>姓名
               <input value={form.signerName} maxLength={30} autoFocus autoComplete="off"
                 onChange={edit('signerName')} />
               {errors.signerName && <small className="form-error">{errors.signerName}</small>}
@@ -144,8 +143,8 @@ export default function SignContractDialog({ contractId, onClose, onSigned, onFa
 
         {step === 'PIN' && (
           <form onSubmit={submitPin} noValidate>
-            <p className="sim-warning">請隨意輸入 6–8 位數字，<b>不要輸入真實的 PIN 碼</b>。PIN 碼只在瀏覽器檢查格式，不會送出或保存。</p>
-            <label>模擬 PIN 碼
+            <p className="muted small">輸入任意 6–8 位數字即可，PIN 碼不會送出或保存。</p>
+            <label>PIN 碼
               <input type="password" value={pin} maxLength={8} inputMode="numeric" autoComplete="off" autoFocus
                 onChange={(e) => { setErrors({}); setPin(e.target.value) }} />
               {errors.pin && <small className="form-error">{errors.pin}</small>}
@@ -157,8 +156,8 @@ export default function SignContractDialog({ contractId, onClose, onSigned, onFa
         {step === 'QR' && (
           <div className="sign-qr">
             <FakeQrCode />
-            <p className="muted small">QR Code 只是示意圖，掃描沒有實際作用。按下按鈕代表手機已完成驗證。</p>
-            <button type="button" className="btn primary" disabled={busy} onClick={sign}>{busy ? '簽章中…' : '模擬手機已掃碼'}</button>
+            <p className="muted small">手機完成驗證後，按下方按鈕完成簽署。</p>
+            <button type="button" className="btn primary" disabled={busy} onClick={sign}>{busy ? '簽章中…' : '手機已完成掃碼'}</button>
           </div>
         )}
 

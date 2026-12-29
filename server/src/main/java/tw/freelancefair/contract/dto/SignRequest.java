@@ -4,7 +4,7 @@ import jakarta.validation.constraints.*;
 
 /** 簽署資料；PIN 碼只在瀏覽器檢查，不會也不應該送到伺服器。signMethod 用字串接收，才能指出是哪個欄位錯誤 */
 public record SignRequest(
-        @NotBlank(message = "請輸入真實姓名")
+        @NotBlank(message = "請輸入姓名")
         @Size(max = 30, message = "姓名最多 30 字")
         @Pattern(regexp = "\\P{Cntrl}*", message = "姓名不能包含換行或控制字元")
         String signerName,
