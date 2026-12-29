@@ -52,8 +52,7 @@ final class ContractTemplate {
         sb.append(job.isPortfolioAllowed() ? "乙方可以將成果放入作品集公開展示。\n\n" : "乙方不得公開展示成果。\n\n");
 
         sb.append("第八條　簽署與生效\n");
-        sb.append("本合約由雙方各自以模擬自然人憑證簽署，雙方都簽署完成後生效。");
-        sb.append("本平台為專題展示，模擬憑證未經憑證管理中心驗證。\n");
+        sb.append("本合約由雙方各自以數位簽章簽署，雙方都簽署完成後生效。\n");
         // 統一換行符號，避免瀏覽器文字框把 \r\n 轉成 \n 後雜湊值不同
         return sb.toString().replace("\r\n", "\n").replace('\r', '\n');
     }

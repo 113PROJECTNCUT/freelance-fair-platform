@@ -32,4 +32,9 @@ class ContractTemplateTest {
     void 權利歸屬與作品集的另一種條件() {
         assertThat(render(IpOwnership.FREELANCER_LICENSES, false)).contains("乙方保留成果的著作權", "不得公開展示成果");
     }
+
+    @Test
+    void 第八條以數位簽章簽署_不提模擬憑證() {
+        assertThat(render(IpOwnership.CLIENT_OWNS, true)).contains("各自以數位簽章簽署").doesNotContain("模擬");
+    }
 }
